@@ -22,7 +22,7 @@ dev = [
   "apm-cli==0.35.0",
   "import-linter>=2.15",
   # One minor version: its config keys moved within 3.x.
-  "mutmut>=3.8.1,<3.9",
+  "mutmut>=3.8.1,<3.10",
   # The mypy hook's version, so `uv run mypy` works in any checkout, worktrees included.
   "mypy==2.4.1",
   "pre-commit",
