@@ -219,7 +219,7 @@ wheels = [
 
 [[package]]
 name = "apm-cli"
-version = "0.35.0"
+version = "0.39.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -240,9 +240,9 @@ dependencies = [
     { name = "watchdog" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8e/20/9ca9b61b362e0f1fb465931d0dd76150a5f23b98b2249663e7edbacc6c0c/apm_cli-0.35.0.tar.gz", hash = "sha256:9f1b06ee7c35485d2b65a8e974fbc7195f358e2149913a8312f17506698e1363", size = 1913526, upload-time = "2026-10-22T22:52:47.648Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fb/60/3121ddecf7c5c5a74799bad82c670c1dcb23fae528fe94ae86209b1ca43a/apm_cli-0.39.1.tar.gz", hash = "sha256:b569fea62e19504a8d5fd4983f765241eacebd4d7f64465c105b755450b67b96", size = 2880767, upload-time = "2026-11-26T16:41:59.542Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/7f/1f83e2537343f1d4a808dd1a2e98ab62ca5c0168dae56fc2bf797b8b2771/apm_cli-0.35.0-py3-none-any.whl", hash = "sha256:535f9478fdfeb7acf586af96cbf1428ef128f76fdf89a9c084df04b88bebc1af", size = 2087790, upload-time = "2026-10-22T22:52:45.645Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/68/2c86228fd2a30be0b8f8031bd84524edf463299632e6e450ba645bf75467/apm_cli-0.39.1-py3-none-any.whl", hash = "sha256:af1636869ee0217129549f16d8ac9e645c77af5a6d4fbfc9dbd08e47bdefd0da", size = 3252236, upload-time = "2026-11-26T16:41:57.649Z" },
 ]
 
 [[package]]
@@ -686,11 +686,11 @@ wheels = [
 
 [[package]]
 name = "filelock"
-version = "4.2.0"
+version = "4.3.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f4/a9/1af41b37c3279712b22cdc63aac78a52432202b6fe1f9666a2a3d2831fb4/filelock-4.2.0.tar.gz", hash = "sha256:7a60906c75227cf04d0c273afadc8219400f11aeb13cc69591d4f6cdc6c8036e", size = 569667, upload-time = "2026-10-14T20:57:13.11Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/b8/a74f3f881abc18a1c5a79db682eeaef2913703dc9c1b7abb39b880285f5b/filelock-4.3.3.tar.gz", hash = "sha256:91d2427a74e2a5e78a1c94fc348dc8803b5f3f64dc5d6e6bab10bad29278650f", size = 746439, upload-time = "2026-12-04T18:20:48.789Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8e/a3/9bc26acff301fe1aaea1cc3d82a1d57e0a34df3e1cadbfa91ac2dbcdde5c/filelock-4.2.0-py3-none-any.whl", hash = "sha256:2ff5690882e8cdb00ef31fb3d01a3094c29f30985426c59495afb1733f3b7238", size = 135032, upload-time = "2026-10-14T20:57:11.349Z" },
+    { url = "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl", hash = "sha256:a03c1dac54ffe24bd0e8478b37aa19d8f89186a9ccc90e2acac88ad809deb3b3", size = 245561, upload-time = "2026-12-04T18:20:47.249Z" },
 ]
 
 [[package]]
@@ -2402,7 +2402,7 @@ requires-dist = [{ name = "tomlkit", specifier = ">=0.15.2" }]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "apm-cli", specifier = "==0.35.0" },
+    { name = "apm-cli", specifier = "==0.39.1" },
     { name = "import-linter", specifier = ">=2.15" },
     { name = "mutmut", specifier = ">=3.8.1,<3.9" },
     { name = "mypy", specifier = "==2.4.1" },
