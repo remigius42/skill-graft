@@ -23,7 +23,7 @@ shorten). The number is how many requirements are over the limit.
 - [x] 2.4 `docs(specs): shorten vet's requirement` (1); verify, then a fresh agent compares old and new
 - [x] 2.5 `docs(specs): shorten deploy's requirements` (8); verify, then a fresh agent compares old and new
 - [x] 2.6 `docs(specs): shorten update's requirements` (6); verify, then a fresh agent compares old and new
-- [ ] 2.7 `docs(specs): shorten edit's requirements` (5); verify, then a fresh agent compares old and new
+- [x] 2.7 `docs(specs): shorten edit's requirements` (5); verify, then a fresh agent compares old and new
 - [ ] 2.8 `docs(specs): shorten explain's requirements` (4); verify
 - [ ] 2.9 `docs(specs): shorten hull's requirements` (4); verify
 - [ ] 2.10 `docs(specs): shorten resolve's requirements` (4); verify

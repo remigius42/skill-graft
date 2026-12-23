@@ -11,17 +11,19 @@
 
 `add`, `remove`, `rename`, `bind` and `unbind` SHALL compute the **Hull** of the edited config, as `resolve` does,
 before writing anything. Only if that succeeds SHALL they write `skill-graft.toml`, then vendor `.apm/skills/` and write
-`skill-graft.lock` together, as `resolve` does, and print what `resolve` prints. A failure SHALL exit 1 and leave the
-TOML, the lock and `.apm/skills/` unchanged; so SHALL an interrupt while they are written, but exit as interrupted. If
-restoring `skill-graft.toml` fails too, a notice SHALL name it and the error, and the original error SHALL be the one
-reported. They SHALL NOT run `apm`. When the command changes no value (every **Skill ID** given is a no-op, or `bind`'s
-target is the current value), it SHALL print only its notices, exit 0, and neither resolve nor write anything.
+`skill-graft.lock` together, as `resolve` does, and print what `resolve` prints. They SHALL NOT run `apm`.
 
 #### Scenario: Edit succeeds
 
 - **WHEN** the user runs `skill-graft add mp/notes` and the edited config resolves
 - **THEN** `entries` holds `mp/notes`, the lock is rewritten, `.apm/skills/notes/` holds `mp/notes`, the tree is
   printed, and `apm` is not run
+
+### Requirement: A failed edit changes nothing
+
+A failure of `add`, `remove`, `rename`, `bind` or `unbind` SHALL exit 1 and leave the TOML, the lock and `.apm/skills/`
+unchanged; so SHALL an interrupt while they are written, but exit as interrupted. If restoring `skill-graft.toml` fails
+too, a notice SHALL name it and the error, and the original error SHALL be the one reported.
 
 #### Scenario: Edit fails to resolve
 
@@ -34,6 +36,16 @@ target is the current value), it SHALL print only its notices, exit 0, and neith
 - **WHEN** the user runs `skill-graft add mp/notes`, the edited config resolves, and the user presses Ctrl-C while
   `skill-graft.lock` is written
 - **THEN** `skill-graft.toml`, `skill-graft.lock` and `.apm/skills/` keep their bytes
+
+### Requirement: An edit that changes no value
+
+When `add`, `remove`, `rename`, `bind` or `unbind` changes no value (every **Skill ID** given is a no-op, or `bind`'s
+target is the current value), it SHALL print only its notices, exit 0, and neither resolve nor write anything.
+
+#### Scenario: Every Skill ID a no-op
+
+- **WHEN** every **Skill ID** given to `add` is already an **Entry**
+- **THEN** it prints only its notices, exits 0, and neither resolves nor writes anything
 
 ### Requirement: Edit the TOML in place
 
@@ -308,10 +320,10 @@ notice and change nothing, once the target is checked.
 ### Requirement: A checked Skill ID reads only its Source
 
 `rename` SHALL check its **Skill ID**, and `bind` its target **Skill ID**, by reading only that **Skill**'s **Source**,
-fetching only a commit missing from the cache, before any other **Source** is read or its `ref` checked. A **Skill**
-missing from its **Source** SHALL be reported before another **Source**'s missing `ref` or failed fetch. A no-op SHALL
-read no other **Source**. A git **Source** of that **Skill** without a `ref` SHALL fail as `deploy` does, naming every
-git **Source** without one.
+fetching only a commit missing from the cache, before any other **Source** is read or its `ref` checked. A **Skill** its
+**Source** lacks SHALL be reported before another **Source**'s missing `ref` or failed fetch. A no-op SHALL read no
+other **Source**. A git **Source** of that **Skill** without a `ref` SHALL fail as `deploy` does, naming every git
+**Source** without one.
 
 #### Scenario: Unknown skill before another source
 
@@ -381,10 +393,7 @@ to `<name>` from that **Source** resolve by default again. A malformed key or an
 `add`, `remove`, `rename`, `bind` and `unbind` with `--dry-run` SHALL check, resolve and print as without it, exiting
 with the same code, but SHALL write neither `skill-graft.toml`, `skill-graft.lock`, `.apm/skills/`, `.gitattributes` nor
 the cache, nor anything outside a temporary folder it removes before exiting, except the **Deployed diff** file
-`--diff-file` names. It SHALL say `dry run: skill-graft.toml, skill-graft.lock and .apm/skills/ not written`, as its
-last line on standard output. An edit that changes no value SHALL print only its notices, as without `--dry-run`, and no
-`dry run:` line. A **Patch** failing in a dry run SHALL say, as `update --dry-run` does, that the upstream folder it
-names was fetched into a temporary folder, and to run the same command without `--dry-run` to keep it.
+`--diff-file` names.
 
 #### Scenario: Dry run of an add
 
@@ -413,6 +422,12 @@ names was fetched into a temporary folder, and to run the same command without `
 - **WHEN** `cp`'s `ref` is not in the cache and the user runs `bind mp/grilling cp/grilling --dry-run`
 - **THEN** the cache folder is unchanged, though `bind` reads `cp` before resolving
 
+### Requirement: Edit dry run says so last
+
+An edit with `--dry-run` SHALL say `dry run: skill-graft.toml, skill-graft.lock and .apm/skills/ not written`, as its
+last line on standard output. An edit that changes no value SHALL print only its notices, as without `--dry-run`, and no
+`dry run:` line.
+
 #### Scenario: Dry run line last on standard output
 
 - **WHEN** `mp/tdd` is already in the **Hull**, through another **Entry**, and the user runs `add mp/tdd --dry-run`
@@ -423,6 +438,11 @@ names was fetched into a temporary folder, and to run the same command without `
 
 - **WHEN** `mp/tdd` is already an **Entry** and the user runs `add mp/tdd --dry-run`
 - **THEN** it prints only the notice that `mp/tdd` is already an **Entry**, and no `dry run:` line
+
+### Requirement: A Patch failing in an edit dry run
+
+A **Patch** failing in an edit's dry run SHALL say, as `update --dry-run` does, that the upstream folder it names was
+fetched into a temporary folder, and to run the same command without `--dry-run` to keep it.
 
 #### Scenario: Patch failing in a dry run
 
@@ -436,13 +456,7 @@ names was fetched into a temporary folder, and to run the same command without `
 An edit with `--dry-run` or `--diff-file` SHALL print, before its tree, the **Hull diff** of the **Vendored copies**
 against the **Hull** it would vendor, in `update`'s form: `hull (+ added, - removed, ~ changed):`, then `+`, `-` or `~`
 and the **Skill ID** per **Skill**, sorted, each changed file under a `+` or `~` line as `update` names them; or
-`hull unchanged`. A plain edit SHALL print as before. A **Skill** is matched to its copy through the lock's **Skill
-IDs** and **Deployed names**, and a copy read only as an entry of `.apm/skills/`, or of the `.apm/skills.old/` a killed
-run left when the next writing run would keep it; one the lock records without a copy, and every **Skill** with no lock,
-is `+`, and a **Skill** is `-` only when it leaves the **Hull** and had a copy. A removed **Skill**'s ID, read from the
-lock, SHALL be quoted as file paths are. Without `--diff-file`, when it marks a **Skill** `+` or `~`, it SHALL print
-`review: skill-graft <command> <arguments> --dry-run --diff-file <file>`, each argument quoted for a POSIX shell, right
-before its `dry run:` line.
+`hull unchanged`. A plain edit SHALL print as before.
 
 #### Scenario: Skills joining
 
@@ -456,21 +470,6 @@ before its `dry run:` line.
 - **THEN** it prints `+ cp/grilling`, `- mp/grilling`, and `~ mp/tdd` naming its `SKILL.md`, whose reference is
   rewritten
 
-#### Scenario: Renamed skill
-
-- **WHEN** `mp/tdd` is in the **Hull** and the user runs `rename mp/tdd mp-tdd --dry-run`
-- **THEN** it prints `~ mp/tdd`, not a `-` and a `+`
-
-#### Scenario: First add
-
-- **WHEN** the **Package** holds no lock and no `.apm/skills/`, and the user runs `add mp/tdd --dry-run`
-- **THEN** it prints every **Skill** of the **Hull** as `+`
-
-#### Scenario: Hint
-
-- **WHEN** the user runs `add mp/tdd --dry-run` without `--diff-file`, and `mp/tdd` joins the **Hull**
-- **THEN** it prints `review: skill-graft add mp/tdd --dry-run --diff-file <file>` before its `dry run:` line
-
 #### Scenario: Nothing changed
 
 - **WHEN** `mp/tdd` is already in the **Hull**, through another **Entry**, and the user runs `add mp/tdd --dry-run`
@@ -480,6 +479,23 @@ before its `dry run:` line.
 
 - **WHEN** the user runs `add mp/tdd` without `--dry-run` or `--diff-file`
 - **THEN** it prints what it printed before, and no **Hull diff**
+
+### Requirement: How an edit matches a Skill to its copy
+
+In an edit's **Hull diff**, a **Skill** SHALL be matched to its copy through the lock's **Skill IDs** and **Deployed
+names**, and a copy read only as an entry of `.apm/skills/`, or of the `.apm/skills.old/` a killed run left when the
+next writing run would keep it; one the lock records without a copy, and every **Skill** with no lock, is `+`, and a
+**Skill** is `-` only when it leaves the **Hull** and had a copy.
+
+#### Scenario: Renamed skill
+
+- **WHEN** `mp/tdd` is in the **Hull** and the user runs `rename mp/tdd mp-tdd --dry-run`
+- **THEN** it prints `~ mp/tdd`, not a `-` and a `+`
+
+#### Scenario: First add
+
+- **WHEN** the **Package** holds no lock and no `.apm/skills/`, and the user runs `add mp/tdd --dry-run`
+- **THEN** it prints every **Skill** of the **Hull** as `+`
 
 #### Scenario: A lock pointing outside the copies
 
@@ -493,22 +509,32 @@ before its `dry run:` line.
   copies the lock records, and the user runs `resolve --dry-run`
 - **THEN** the **Hull diff** compares against the copies in `.apm/skills.old/`, not those in `.apm/skills/`
 
+### Requirement: A removed Skill's ID is quoted
+
+In an edit's **Hull diff** and its diff file, a removed **Skill**'s ID, read from the lock, SHALL be quoted as file
+paths are.
+
 #### Scenario: A removed ID holding a control character
 
 - **WHEN** the lock records a **Skill** whose ID holds a line feed and an escape character, and it leaves the **Hull**
 - **THEN** its `-` line, and its `# -` line in the diff file, show the ID quoted, on one line
 
+### Requirement: The edit's review hint
+
+With `--dry-run` and without `--diff-file`, when an edit's **Hull diff** marks a **Skill** `+` or `~`, the edit SHALL
+print `review: skill-graft <command> <arguments> --dry-run --diff-file <file>`, each argument quoted for a POSIX shell,
+right before its `dry run:` line.
+
+#### Scenario: Hint
+
+- **WHEN** the user runs `add mp/tdd --dry-run` without `--diff-file`, and `mp/tdd` joins the **Hull**
+- **THEN** it prints `review: skill-graft add mp/tdd --dry-run --diff-file <file>` before its `dry run:` line
+
 ### Requirement: Edit deployed diff file
 
 An edit with `--diff-file <file>` SHALL write the **Deployed diff** of its **Hull diff**'s `+` and `~` **Skills** to
 `<file>`, refusing and ordering its writes as `update --diff-file` does: last in a dry run, before `skill-graft.toml`
-otherwise, and removed if a later write fails. It SHALL remove an earlier file it wrote there once the edit is past its
-no-op check, before resolving, and when it fails before its writes went through: an edit that changes no value leaves it
-as it was, one that fails leaves none, and one that fails once written, such as on a closed standard output, keeps the
-file of what it wrote. Its content SHALL follow `update`'s, its source lines naming each git **Source**'s `ref` as the
-lock records it, quoted as file paths are, and as the command would vendor it, `old -> new` when they differ, only the
-new one when the lock records none; each line of its marked tree SHALL be escaped as a line of the diff is; its header's
-second line SHALL say it compares the **Vendored copies** against what the edited config would vendor.
+otherwise, and removed if a later write fails.
 
 #### Scenario: Diff file
 
@@ -526,6 +552,19 @@ second line SHALL say it compares the **Vendored copies** against what the edite
 - **WHEN** the user runs `add mp/tdd --dry-run --diff-file apm.yml` in a project-scope **Package**
 - **THEN** it exits non-zero naming `apm.yml`, which keeps its bytes, before resolving
 
+#### Scenario: Diff with a real edit
+
+- **WHEN** the user runs `add mp/tdd --diff-file review.diff` and writing `skill-graft.lock` fails
+- **THEN** it exits non-zero, `skill-graft.toml`, the lock and `.apm/skills/` keep their bytes, and `review.diff` does
+  not exist
+
+### Requirement: When an edit removes an earlier diff file
+
+An edit with `--diff-file` SHALL remove an earlier file it wrote there once the edit is past its no-op check, before
+resolving, and when it fails before its writes went through: an edit that changes no value leaves it as it was, one that
+fails leaves none, and one that fails once written, such as on a closed standard output, keeps the file of what it
+wrote.
+
 #### Scenario: A failed edit leaves no file
 
 - **WHEN** `review.diff` holds an earlier run's **Deployed diff**, and `add mp/notes --dry-run --diff-file review.diff`
@@ -538,20 +577,21 @@ second line SHALL say it compares the **Vendored copies** against what the edite
   because `mp/typo` is no **Entry**
 - **THEN** `review.diff` no longer exists
 
-#### Scenario: A ref the lock holds
-
-- **WHEN** the lock records `mp`'s `ref` holding a line feed, or no `ref`, and the user runs
-  `rename mp/tdd t --dry-run --diff-file review.diff`
-- **THEN** `mp/tdd`'s source line names that `ref` quoted, on one line, or only the new `ref`
-
 #### Scenario: A no-op edit keeps the file
 
 - **WHEN** `review.diff` holds an earlier run's **Deployed diff**, `mp/tdd` is already an **Entry**, and the user runs
   `add mp/tdd --diff-file review.diff`
 - **THEN** it prints only its notice, and `review.diff` keeps its bytes
 
-#### Scenario: Diff with a real edit
+### Requirement: What an edit's diff file holds
 
-- **WHEN** the user runs `add mp/tdd --diff-file review.diff` and writing `skill-graft.lock` fails
-- **THEN** it exits non-zero, `skill-graft.toml`, the lock and `.apm/skills/` keep their bytes, and `review.diff` does
-  not exist
+The content of an edit's diff file SHALL follow `update`'s, its source lines naming each git **Source**'s `ref` as the
+lock records it, quoted as file paths are, and as the command would vendor it, `old -> new` when they differ, only the
+new one when the lock records none; each line of its marked tree SHALL be escaped as a line of the diff is; its header's
+second line SHALL say it compares the **Vendored copies** against what the edited config would vendor.
+
+#### Scenario: A ref the lock holds
+
+- **WHEN** the lock records `mp`'s `ref` holding a line feed, or no `ref`, and the user runs
+  `rename mp/tdd t --dry-run --diff-file review.diff`
+- **THEN** `mp/tdd`'s source line names that `ref` quoted, on one line, or only the new `ref`
