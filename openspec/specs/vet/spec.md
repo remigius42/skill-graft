@@ -84,9 +84,7 @@ SHALL be those of the OWASP Top 10 for LLM Applications 2025 (`LLM`) and for Age
 
 `vet` SHALL flag, at least: `read` a path outside the project, or a secret store; `write` a path outside the project
 written to; `send` a URL, a network tool or call, the agent's web tools, a push; `run` a shell code block, piping to a
-shell or an interpreter, `eval` and its kin, a destructive command, an executable or a shebang; `privilege` `sudo`,
-`su`, `doas`, world-writable or setuid modes; `persistence` agent config, hooks, shell startup files, schedulers;
-`permission` tool grants in front matter, skipped permission prompts, telling the agent not to ask or tell.
+shell or an interpreter, `eval` and its kin, a destructive command, an executable or a shebang.
 
 #### Scenario: Pipe to a shell
 
@@ -97,6 +95,12 @@ shell or an interpreter, `eval` and its kin, a destructive command, an executabl
 
 - **WHEN** a line reads `cat ~/.aws/credentials`
 - **THEN** `vet` prints a `read` **Flag** for it
+
+### Requirement: What the categories of control flag
+
+`vet` SHALL also flag, at least: `privilege` `sudo`, `su`, `doas`, world-writable or setuid modes; `persistence` agent
+config, hooks, shell startup files, schedulers; `permission` tool grants in front matter, skipped permission prompts,
+telling the agent not to ask or tell.
 
 #### Scenario: Agent config
 
