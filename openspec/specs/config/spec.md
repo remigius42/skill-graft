@@ -235,8 +235,7 @@ Any top-level key other than `sources`, `entries`, `bind`, `rename`, `reserved`,
 An optional `[check]` table SHALL set the limits of a hardened **Check**: `reader-turns` (default 30), `patcher-turns`
 (default 10) and `readers-at-once` (default 4), each a positive integer written in decimal digits, and
 `reader-budget-usd` (default 1.0) and `patcher-budget-usd` (default 0.5), each a positive number written in decimal
-digits with an optional fraction. A key left out SHALL take its default. Any other value, or the same value in another
-TOML form, SHALL be an error naming the key and what it must be, so the text the skill reads is the value.
+digits with an optional fraction. A key left out SHALL take its default.
 
 #### Scenario: Defaults
 
@@ -247,6 +246,11 @@ TOML form, SHALL be an error naming the key and what it must be, so the text the
 
 - **WHEN** `[check]` has `reader-turns = 50`, `patcher-budget-usd = 2` and `reader-budget-usd = 0.25`
 - **THEN** the command succeeds
+
+### Requirement: Any other check limit is an error
+
+For `[check]`, itself or a key of it, any value but those "Check limits" allows, or the same value in another TOML form,
+SHALL be an error naming the key and what it must be, so the text the skill reads is the value.
 
 #### Scenario: Turns not a positive integer
 
@@ -299,9 +303,7 @@ the source. `branch`, `ref` and `subdirectory` SHALL be allowed only beside `git
 A git source's `git` SHALL be a string handed to git unchanged, and SHALL be a URL with scheme `https`, `http`, `ssh`,
 `git` or `file`, the scp-like form (`[user@]host:path`), or an absolute local path. A relative path (including one
 starting with `~`), a value starting with `-`, any other scheme, and the `<transport>::<address>` form SHALL be errors
-naming `sources.<alias>.git`. `branch`, if present, SHALL be a branch name such as `main`, not a full reference name
-such as `refs/heads/main`. `ref`, if present, SHALL be a full lowercase hex commit name, 40 or 64 digits; anything else
-SHALL be an error naming `sources.<alias>.ref`. Loading accepts a git source without `ref`, so `update` can fill it in.
+naming `sources.<alias>.git`.
 
 #### Scenario: Relative git path
 
@@ -317,6 +319,12 @@ SHALL be an error naming `sources.<alias>.ref`. Loading accepts a git source wit
 
 - **WHEN** `git` is `https://example.com/s.git`, `git@example.com:me/s.git`, or `/srv/skills`
 - **THEN** the source loads
+
+### Requirement: Git source branch and ref
+
+A git source's `branch`, if present, SHALL be a branch name such as `main`, not a full reference name such as
+`refs/heads/main`. Its `ref`, if present, SHALL be a full lowercase hex commit name, 40 or 64 digits; anything else
+SHALL be an error naming `sources.<alias>.ref`. Loading accepts a git source without `ref`, so `update` can fill it in.
 
 #### Scenario: Short ref
 
