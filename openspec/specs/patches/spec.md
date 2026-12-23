@@ -148,9 +148,8 @@ no **Hull** **Skill** uses SHALL be left out, as the **Hull** is incomplete.
 
 A **Patch** SHALL change, add or delete files inside the **Skill**'s folder only. A patched copy without `SKILL.md`, or
 whose name (`name:`, else the folder name) differs from the **Upstream** one, SHALL be a failure of that patch naming it
-and pointing at `[rename]`. The patched copy SHALL pass the checks the **Upstream** folder passes (symlinks, special
-files), and the **Upstream** folder SHALL pass them before it is copied. Every message SHALL name a file by its
-**Upstream** path or its path inside the **Skill**, never by the temporary copy's.
+and pointing at `[rename]`. Every message SHALL name a file by its **Upstream** path or its path inside the **Skill**,
+never by the temporary copy's.
 
 #### Scenario: Name changed
 
@@ -172,6 +171,21 @@ files), and the **Upstream** folder SHALL pass them before it is copied. Every m
 - **WHEN** a patch names `a/../outside.md`
 - **THEN** the command exits non-zero, and no file outside the copy is written
 
+#### Scenario: Mode change
+
+- **WHEN** a patch written by `git diff` makes `run.sh` executable
+- **THEN** the vendored `run.sh` is executable
+
+#### Scenario: Read-only upstream
+
+- **WHEN** a patched **Skill**'s **Upstream** folder and files are read-only
+- **THEN** the patch applies, and the **Upstream** folder keeps its bytes and modes
+
+### Requirement: The patched copy passes the Upstream checks
+
+The patched copy of a **Skill** SHALL pass the checks the **Upstream** folder passes (symlinks, special files), and the
+**Upstream** folder SHALL pass them before it is copied.
+
 #### Scenario: Symlink leaving the skill
 
 - **WHEN** a patch creates `link.md` as a symlink to `/etc/hostname`
@@ -187,16 +201,6 @@ files), and the **Upstream** folder SHALL pass them before it is copied. Every m
 
 - **WHEN** a patched **Skill**'s **Upstream** folder holds a symlink to a file outside it
 - **THEN** the command exits non-zero naming the symlink, and nothing outside the **Skill** is copied
-
-#### Scenario: Mode change
-
-- **WHEN** a patch written by `git diff` makes `run.sh` executable
-- **THEN** the vendored `run.sh` is executable
-
-#### Scenario: Read-only upstream
-
-- **WHEN** a patched **Skill**'s **Upstream** folder and files are read-only
-- **THEN** the patch applies, and the **Upstream** folder keeps its bytes and modes
 
 ### Requirement: Patches need git
 
