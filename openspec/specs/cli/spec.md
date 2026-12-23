@@ -64,17 +64,36 @@ also list the commands.
 ### Requirement: Version
 
 `skill-graft --version` SHALL print `skill-graft <version>` on one line to standard output and exit 0, without reading
-`skill-graft.toml`. Installed from a git repository, the version SHALL be followed by the revision asked for and the
-commit installed, abbreviated to seven characters: `(<revision> @ <commit>)`, or `(<commit>)` when no revision was asked
-for, the revision is not printable ASCII without spaces, or the revision is that commit, in full or abbreviated to seven
-or more characters. A commit that is not a hexadecimal hash of seven or more digits SHALL add nothing. Installed from
-anywhere else, it SHALL print the version only.
+`skill-graft.toml`. Installed from anywhere but a git repository, it SHALL print the version only.
 
 #### Scenario: Release
 
 - **WHEN** skill-graft 0.2.0 was installed from a package index, a local folder or an archive, and the user runs
   `skill-graft --version`
 - **THEN** it exits 0 and prints `skill-graft 0.2.0`
+
+#### Scenario: Other version control
+
+- **WHEN** skill-graft 0.2.0 was installed from a Mercurial or Subversion repository
+- **THEN** it prints `skill-graft 0.2.0`
+
+#### Scenario: Broken package
+
+- **WHEN** the nearest `.apm/skill-graft/skill-graft.toml` is not valid TOML, and the user runs `skill-graft --version`
+- **THEN** it exits 0 and prints the version
+
+#### Scenario: Listed in help
+
+- **WHEN** the user runs `skill-graft --help`
+- **THEN** it lists `--version`
+
+### Requirement: Version of a git install
+
+Installed from a git repository, the version `skill-graft --version` prints SHALL be followed by the revision asked for
+and the commit installed, abbreviated to seven characters: `(<revision> @ <commit>)`, or `(<commit>)` when no revision
+was asked for, the revision is not printable ASCII without spaces, or the revision is that commit, in full or
+abbreviated to seven or more characters. A commit that is not a hexadecimal hash of seven or more digits SHALL add
+nothing.
 
 #### Scenario: Git install without a revision
 
@@ -105,21 +124,6 @@ anywhere else, it SHALL print the version only.
 - **WHEN** skill-graft 0.2.0 was installed from git, and the installer recorded the commit `abc) x`, or one holding an
   escape character
 - **THEN** it prints `skill-graft 0.2.0`
-
-#### Scenario: Other version control
-
-- **WHEN** skill-graft 0.2.0 was installed from a Mercurial or Subversion repository
-- **THEN** it prints `skill-graft 0.2.0`
-
-#### Scenario: Broken package
-
-- **WHEN** the nearest `.apm/skill-graft/skill-graft.toml` is not valid TOML, and the user runs `skill-graft --version`
-- **THEN** it exits 0 and prints the version
-
-#### Scenario: Listed in help
-
-- **WHEN** the user runs `skill-graft --help`
-- **THEN** it lists `--version`
 
 ### Requirement: Version on a damaged installation
 
@@ -214,8 +218,7 @@ only its notices.
 When the reader of standard output closes it before a command, `help`, `--version` and `--help` included, has written
 everything, the command SHALL still print its warnings on standard error, then its error line. A command that failed for
 its own reason SHALL report that error; one that did not SHALL report the closed output. Either SHALL exit 1, and Python
-SHALL print nothing of its own. Started with standard output closed, a command SHALL print its warnings and exit as it
-would with standard output open.
+SHALL print nothing of its own.
 
 #### Scenario: Warnings survive
 
@@ -239,6 +242,11 @@ would with standard output open.
 - **WHEN** the user runs `skill-graft help`, `skill-graft --version`, `skill-graft --help`, or
   `skill-graft tree --help`, into a pipe whose reader has closed it
 - **THEN** the error line naming the broken pipe is printed, with no `Exception ignored` line, and the command exits 1
+
+### Requirement: Started with standard output closed
+
+Started with standard output closed, a command, `help`, `--version` and `--help` included, SHALL print its warnings and
+exit as it would with standard output open.
 
 #### Scenario: Closed from the start
 
@@ -313,8 +321,7 @@ error (exit 2) naming it, reported before the **Package** is looked for.
 Every error line, warning and notice skill-graft prints on standard error, and the reason `update` prints on standard
 output when it has no previous **Hull** to compare, SHALL write each unprintable character and each **Hidden character**
 escaped as in a Python string literal: a line feed as `\n`, an escape as `\x1b`, a bidi override as `\u` and its code
-point. Only the line breaks skill-graft itself puts between the lines of one message SHALL be printed as line breaks.
-Text that holds none of them SHALL print as before.
+point. "What escaping leaves as it is" names the exception.
 
 #### Scenario: Terminal escape in a link name
 
@@ -334,16 +341,22 @@ Text that holds none of them SHALL print as before.
   refuses it whole
 - **THEN** the error passes on git's message, holding no escape character
 
-#### Scenario: Lines of one message kept
-
-- **WHEN** two of a patch's three hunks no longer apply
-- **THEN** the error prints `patches do not apply:` and each failing hunk on a line of its own, as before
-
 #### Scenario: No previous hull to compare
 
 - **WHEN** a git **Source**'s locked ref holds a symlink named `a`, a line feed, then `\x1b[31mok`, leading to no file,
   and a later commit removes it, and the user runs `skill-graft update`
 - **THEN** its line `no previous hull to compare (…)` is one line naming `a\n\x1b[31mok`, with no escape character
+
+### Requirement: What escaping leaves as it is
+
+Where "Error output shows no hidden characters" escapes, only the line breaks skill-graft itself puts between the lines
+of one message SHALL be printed as line breaks. Text that holds no unprintable and no **Hidden character** SHALL print
+as before.
+
+#### Scenario: Lines of one message kept
+
+- **WHEN** two of a patch's three hunks no longer apply
+- **THEN** the error prints `patches do not apply:` and each failing hunk on a line of its own, as before
 
 #### Scenario: Safe names unchanged
 
