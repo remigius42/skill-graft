@@ -43,14 +43,15 @@ def update(
     the real cache, and `diff_file`. Writes `diff_file`'s Deployed diff, if given;
     refuses a hull whose digest is not `expect`, if given.
     """
+    # First: a run that fails, on the config too, leaves no earlier Deployed diff.
+    target = None if diff_file is None else review.check_target(diff_file)
+    if target is not None:
+        review.clear(target)
     loaded = transaction.load(scope, warnings)
     if expect is not None and not re.fullmatch("[0-9a-f]{64}", expect):
         raise SkillGraftError(
             f"--expect {expect}: expected 64 hex digits, as an `apply:` line gives"
         )
-    target = None if diff_file is None else review.check_target(diff_file)
-    if target is not None:
-        review.clear(target)
     # The flags to run again with: `--expect`'s digest changes with the sources.
     flags = " --dry-run" if dry_run or expect is not None else ""
     if diff_file is not None:

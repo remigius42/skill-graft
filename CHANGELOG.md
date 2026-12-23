@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `skill-graft update --diff-file` removes an earlier run's **Deployed diff** also when it fails on `skill-graft.toml`
+  or on a malformed `--expect` digest, where it left the old one to be mistaken for the new
+
 ## [0.4.2] - 2026-11-08
 
 ### Added

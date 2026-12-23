@@ -1330,6 +1330,31 @@ def test_failed_run_removes_the_diff_file(
     assert not (home / "review.diff").exists()
 
 
+def test_unreadable_config_removes_the_diff_file(
+    home: Path, upstream: Upstream, capsys: Capsys
+) -> None:
+    _, _, file = moved_tdd(upstream)
+    assert update(capsys, "--dry-run", "--diff-file", "review.diff")[0] == 0
+    file.write_text("entries = [")
+
+    code, _, err = update(capsys, "--dry-run", "--diff-file", "review.diff")
+
+    assert code == 1 and "skill-graft.toml" in err
+    assert not (home / "review.diff").exists()
+
+
+def test_malformed_digest_removes_the_diff_file(
+    home: Path, upstream: Upstream, capsys: Capsys
+) -> None:
+    moved_tdd(upstream)
+    assert update(capsys, "--dry-run", "--diff-file", "review.diff")[0] == 0
+
+    code, _, err = update(capsys, "--expect", "abc123", "--diff-file", "review.diff")
+
+    assert code == 1 and "--expect abc123: expected 64 hex digits" in err
+    assert not (home / "review.diff").exists()
+
+
 def test_a_file_it_did_not_write(
     home: Path, capsys: Capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
