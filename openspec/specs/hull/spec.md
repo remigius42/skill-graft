@@ -12,8 +12,8 @@ Finds the slash, Skill tool and prose **References** in each **Skill**, resolves
 A slash **Reference** SHALL be `/` then a name, the longest run of `[A-Za-z0-9._-]` starting with a letter or digit,
 trailing `.` dropped, standing as its own token: not preceded by a letter, digit, `/`, `.`, `-`, `~`, `:`, `\`, `<`,
 `@`, `}`, `](`, `="` or `='`, nor by `"` or `'` right after `(` or `[`, nor by a backtick that closes a code span (an
-odd number of backtick runs before it on its line), and not followed by `/`, or `:` and a letter or digit. It SHALL
-count anywhere, code blocks included.
+odd number of backtick runs before it on its line), nor followed by `/`, or `:` and a letter or digit. It SHALL count
+anywhere, even in code blocks.
 
 #### Scenario: Standalone token
 
@@ -41,22 +41,20 @@ count anywhere, code blocks included.
 
 A Skill tool **Reference** SHALL be the call form `Skill(<name>)`: the name first, optionally quoted with `"` or `'`,
 optionally given as `skill=<name>` or `skill: <name>`, then `)` or `,` and further arguments, with optional whitespace
-inside the parentheses. It SHALL also be each name in double quotes or backticks, the whole quoted text a name (one
-trailing `.` dropped), between `Skill tool` (or `` `Skill` tool ``, as words of their own) and the end of its sentence,
-when it resolves to a **Skill**; one that resolves to none, to several, or to a **Skill** whose name cannot be read is
-no **Reference**: no edge, no warning, no error. A name inside a `Skill(...)` call is that call's only. The sentence
-form uses the rules below.
-
-The sentence SHALL end at the next `Skill tool`; at a blank line; at a line opening a list item, heading, code fence or
-table row; or at `.`, `!` or `?` (not the `.` of `e.g.` or `i.e.`), closing quotes, backticks, `*`, `)` or `]` allowed
-after it, then whitespace and an uppercase letter, a quote, a backtick, `*`, `(` or `[`, or the end of the file. A line
-break alone SHALL NOT end it. The SKILL.md front matter's own `name:` line holds no such name.
+inside the parentheses. It SHALL also be the sentence form "Skill tool sentences" describes.
 
 #### Scenario: Call forms
 
 - **WHEN** a **Skill**'s Markdown holds `Skill(grilling)`, `Skill("grilling")`, `Skill(skill: "grilling")` or
   `Skill(skill: "grilling", args: "x")`
 - **THEN** each is a Skill tool **Reference** to `grilling`
+
+### Requirement: Skill tool sentences
+
+A Skill tool **Reference** SHALL also be each name in double quotes or backticks, the whole quoted text a name (one
+trailing `.` dropped), between `Skill tool` (or `` `Skill` tool ``, as words of their own) and the end of its sentence,
+when it resolves to a **Skill**. A name inside a `Skill(...)` call is that call's only. The SKILL.md front matter's own
+`name:` line holds no such name.
 
 #### Scenario: Sentence form
 
@@ -67,6 +65,41 @@ break alone SHALL NOT end it. The SKILL.md front matter's own `name:` line holds
 
 - **WHEN** it holds `` Call the Skill tool with `writing-for-agents` for the style guide. ``
 - **THEN** it is a Skill tool **Reference** to `writing-for-agents`, and no prose **Reference**
+
+#### Scenario: One reference per name
+
+- **WHEN** it holds `If the Skill tool fails, call the Skill tool again with "grilling".` or
+  `Call the Skill tool: Skill("grilling").`
+- **THEN** it holds exactly one Skill tool **Reference** to `grilling`
+
+#### Scenario: Unquoted name
+
+- **WHEN** it holds `call the Skill tool with grilling.`, `MySkill tool with "grilling".` or
+  `Skill tooling with "grilling".`
+- **THEN** it holds no Skill tool **Reference**
+
+#### Scenario: Renamed
+
+- **WHEN** `mp/tdd` holds `Call the Skill tool with "grilling".`, and `mp/grilling` is renamed to `mp-grilling`
+- **THEN** the vendored `mp/tdd` reads `Call the Skill tool with "mp-grilling".`
+
+### Requirement: Sentence names that resolve to no one Skill
+
+A name in a Skill tool sentence that resolves to no **Skill**, to several, or to a **Skill** whose name cannot be read
+SHALL be no **Reference**: no edge, no warning, no error.
+
+#### Scenario: Unresolved name
+
+- **WHEN** it holds `Call the Skill tool with "grilling" and set mode to "fast".`, and no **Source** has `fast`, or two
+  other **Sources** both have it
+- **THEN** it holds a Skill tool **Reference** to `grilling` only, and no warning or error names `fast`
+
+### Requirement: Where a Skill tool sentence ends
+
+A Skill tool sentence SHALL end at the next `Skill tool`; at a blank line; at a line opening a list item, heading, code
+fence or table row; or at `.`, `!` or `?` (not the `.` of `e.g.` or `i.e.`), closing quotes, backticks, `*`, `)` or `]`
+allowed after it, then whitespace and an uppercase letter, a quote, a backtick, `*`, `(` or `[`, or the end of the file.
+A line break alone SHALL NOT end it.
 
 #### Scenario: Sentence across lines
 
@@ -86,29 +119,6 @@ break alone SHALL NOT end it. The SKILL.md front matter's own `name:` line holds
 - **WHEN** it holds `Call the Skill tool, e.g. with "grilling" or "domain-modeling."`
 - **THEN** it holds Skill tool **References** to `grilling` and `domain-modeling`
 
-#### Scenario: Unresolved name
-
-- **WHEN** it holds `Call the Skill tool with "grilling" and set mode to "fast".`, and no **Source** has `fast`, or two
-  other **Sources** both have it
-- **THEN** it holds a Skill tool **Reference** to `grilling` only, and no warning or error names `fast`
-
-#### Scenario: One reference per name
-
-- **WHEN** it holds `If the Skill tool fails, call the Skill tool again with "grilling".` or
-  `Call the Skill tool: Skill("grilling").`
-- **THEN** it holds exactly one Skill tool **Reference** to `grilling`
-
-#### Scenario: Unquoted name
-
-- **WHEN** it holds `call the Skill tool with grilling.`, `MySkill tool with "grilling".` or
-  `Skill tooling with "grilling".`
-- **THEN** it holds no Skill tool **Reference**
-
-#### Scenario: Renamed
-
-- **WHEN** `mp/tdd` holds `Call the Skill tool with "grilling".`, and `mp/grilling` is renamed to `mp-grilling`
-- **THEN** the vendored `mp/tdd` reads `Call the Skill tool with "mp-grilling".`
-
 ### Requirement: Names match exactly
 
 A **Reference** name SHALL match a **Skill** name, and a **Bind** key, case-sensitively.
@@ -122,35 +132,42 @@ A **Reference** name SHALL match a **Skill** name, and a **Bind** key, case-sens
 
 **References** SHALL be read from every file ending in `.md` (any case) in the **Skill**'s folder, at any depth, `.git`
 excepted, once the **Skill**'s symlinks are checked and any file that is not a regular file, folder or symlink (a FIFO,
-socket or device) is refused as an error naming it. A Markdown file that is not UTF-8 SHALL fail resolution, naming it,
-as the `hidden-characters` capability says. One that cannot be read at all, a dangling link included, SHALL be an error
-naming it. A **Reference** that resolves, **Binds** applied, to the referencing **Skill** SHALL give no edge, and is
-still rewritten as the `renames` capability says.
+socket or device) is refused as an error naming it.
 
 #### Scenario: Reference in a sibling file
 
 - **WHEN** `mp/tdd`'s `refs/loop.md` holds `/grilling`, and its `SKILL.md` does not
 - **THEN** `mp/grilling` is in the **Hull**
 
-#### Scenario: Not UTF-8
-
-- **WHEN** a **Hull** **Skill**'s `notes.md` holds invalid UTF-8
-- **THEN** the command exits non-zero naming `notes.md` as not UTF-8, and writes nothing
-
 #### Scenario: Symlink to a device
 
 - **WHEN** a **Skill** reached from an **Entry** holds `x.md` as a symlink to `/dev/zero`
 - **THEN** the command exits non-zero naming `x.md` as pointing outside the **Skill**, without reading it
+
+#### Scenario: Special file
+
+- **WHEN** a **Hull** **Skill** holds a FIFO named `pipe`
+- **THEN** `resolve` and `deploy` exit non-zero naming `pipe` as not a regular file, without reading it
+
+### Requirement: Markdown that cannot be read
+
+A Markdown file that is not UTF-8 SHALL fail resolution, naming it, as the `hidden-characters` capability says. One that
+cannot be read at all, a dangling link included, SHALL be an error naming it.
+
+#### Scenario: Not UTF-8
+
+- **WHEN** a **Hull** **Skill**'s `notes.md` holds invalid UTF-8
+- **THEN** the command exits non-zero naming `notes.md` as not UTF-8, and writes nothing
 
 #### Scenario: Dangling link
 
 - **WHEN** a **Hull** **Skill** holds `notes.md` as a symlink to a missing `gone.md` inside it
 - **THEN** the command exits non-zero naming `notes.md`, without a traceback, and writes nothing
 
-#### Scenario: Special file
+### Requirement: A reference to its own Skill
 
-- **WHEN** a **Hull** **Skill** holds a FIFO named `pipe`
-- **THEN** `resolve` and `deploy` exit non-zero naming `pipe` as not a regular file, without reading it
+A **Reference** that resolves, **Binds** applied, to the referencing **Skill** SHALL give no edge, and is still
+rewritten as the `renames` capability says.
 
 #### Scenario: Self-reference
 
@@ -323,10 +340,7 @@ fetched only when that commit is missing from the cache.
 A prose **Reference** SHALL be a code span whose whole content is a name (`` `grilling` ``), or a bare hyphenated token
 `[a-z0-9]+(-[a-z0-9]+)+` standing as its own token: not preceded by a letter, digit, `_`, `/`, `.`, `-`, `~`, `:`, `\`,
 `<`, `@`, `#`, `=`, `?`, `&`, `$` or `](`, and not followed by a letter, digit, `_`, `/`, `-`, `%`, `+`, or `.` or `:`
-and a letter or digit; nor a YAML key, first on its line (past indent or a list dash) and followed by `:`. It SHALL
-count anywhere, code blocks included, except the value of `SKILL.md`'s front matter `name:`, and never inside a slash or
-Skill tool **Reference**, whose arguments on that line belong to it, nor at a name that is a Skill tool **Reference** in
-the sentence form, on whatever line.
+and a letter or digit; nor a YAML key, first on its line (past indent or a list dash) and followed by `:`.
 
 #### Scenario: Backticked and hyphenated
 
@@ -340,6 +354,12 @@ the sentence form, on whatever line.
   `x-ray.png`, `[see](my-skill)`, `[x](#my-skill)`, `id="my-skill"`, `foo_my-skill`, `?q=my-skill`, `my-skill%20x`,
   `allowed-tools: Bash` or `https://x.org/my-skill`
 - **THEN** none is a prose **Reference**
+
+### Requirement: Where prose references count
+
+A prose **Reference** SHALL count anywhere, code blocks included, except the value of `SKILL.md`'s front matter `name:`,
+and never inside a slash or Skill tool **Reference**, whose arguments on that line belong to it, nor at a name that is a
+Skill tool **Reference** in the sentence form, on whatever line.
 
 #### Scenario: Own name line
 
