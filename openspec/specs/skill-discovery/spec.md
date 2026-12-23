@@ -10,9 +10,7 @@ Finds the **Skills** in a **Source** and gives each its **Skill ID**, so **Entri
 
 Every folder under a **Source** that holds a file named `SKILL.md` SHALL be a **Skill**, at any depth, including inside
 hidden folders other than `.git` and through symlinked folders, each resolved folder visited once. A **Skill** is its
-whole folder, so discovery SHALL NOT look for further **Skills** inside one. Discovery SHALL NOT enter a folder that
-resolves into `~/.apm/skill-graft/`, nor any folder whose path, as reached or resolved, runs through `.apm/skill-graft`,
-so vendoring never reads its own output or another **Package**'s.
+whole folder, so discovery SHALL NOT look for further **Skills** inside one.
 
 #### Scenario: Nested layout
 
@@ -38,6 +36,11 @@ so vendoring never reads its own output or another **Package**'s.
 
 - **WHEN** a source holds `.git/x/SKILL.md`
 - **THEN** `x` is not a **Skill**
+
+### Requirement: Discovery stays out of packages
+
+Discovery SHALL NOT enter a folder that resolves into `~/.apm/skill-graft/`, nor any folder whose path, as reached or
+resolved, runs through `.apm/skill-graft`, so vendoring never reads its own output or another **Package**'s.
 
 #### Scenario: Symlink into the package
 
@@ -162,8 +165,7 @@ symlinks, SHALL match `[A-Za-z0-9._-]+`, not only dots; a **Skill** at the walke
 A command that needs a **Skill** whose path is unusable, by an **Entry**, a `[bind]` target, or a slash or
 `Skill(<name>)` **Reference** to its name, SHALL exit non-zero naming that path below the walked folder, each byte of
 its file-system encoding outside `[A-Za-z0-9._/-]` written as `\` and three octal digits, and no other error about that
-**Skill**. A Skill tool sentence naming it SHALL stay a word. The **Skill**'s regular-file and symlink checks SHALL run
-first, so a `SKILL.md` they refuse is never opened.
+**Skill**.
 
 #### Scenario: Space in a folder
 
@@ -187,18 +189,6 @@ first, so a `SKILL.md` they refuse is never opened.
 - **WHEN** path source `own` holds `ä/tdd/SKILL.md` and `own/tdd` is an **Entry**
 - **THEN** the command exits non-zero, its error holding `\303\244/tdd`
 
-#### Scenario: Bad path and a symlink out of the skill
-
-- **WHEN** git source `mp` holds `skills/$(x)/tdd/SKILL.md` as a symlink leading outside its skill, and `mp/tdd` is an
-  **Entry**
-- **THEN** the command exits non-zero, its error holding `skills/\044\050x\051/tdd` and no `$(`
-
-#### Scenario: Bad path and a SKILL.md that is a device
-
-- **WHEN** path source `own` holds `my skills/tdd/SKILL.md` as a symlink to `/dev/zero`, and `own/tdd` is the only
-  **Entry**
-- **THEN** the command exits non-zero, and `/dev/zero` is never opened
-
 #### Scenario: Bind target
 
 - **WHEN** `own/a` calls `/x`, `[bind]` has `"own/x" = "own/tdd"`, and `own`'s only `tdd` is at `my skills/tdd/`
@@ -208,11 +198,6 @@ first, so a `SKILL.md` they refuse is never opened.
 
 - **WHEN** `own/a` calls `/tdd`, and `own`'s only `tdd` is at `my skills/tdd/`
 - **THEN** the command exits non-zero naming the escaped path, rather than resolving `/tdd` in another **Source**
-
-#### Scenario: Skill tool sentence
-
-- **WHEN** `own/a` says to call the Skill tool with `"tdd"`, and `own`'s only `tdd` is at `my skills/tdd/`
-- **THEN** `deploy` finishes, with no edge from `own/a` to a `tdd`
 
 #### Scenario: Two skills of one name
 
@@ -225,6 +210,33 @@ first, so a `SKILL.md` they refuse is never opened.
   an **Entry**
 - **THEN** `deploy` vendors `own/tdd` from `good/`; with only the second, the command exits non-zero naming
   `my\040skills/tdd`, as for an invalid name
+
+### Requirement: A sentence naming an unusable skill path
+
+A Skill tool sentence naming a **Skill** whose path is unusable SHALL stay a word.
+
+#### Scenario: Skill tool sentence
+
+- **WHEN** `own/a` says to call the Skill tool with `"tdd"`, and `own`'s only `tdd` is at `my skills/tdd/`
+- **THEN** `deploy` finishes, with no edge from `own/a` to a `tdd`
+
+### Requirement: File checks come before the path error
+
+When a command needs a **Skill** whose path is unusable, the **Skill**'s regular-file and symlink checks SHALL run
+first, so a `SKILL.md` they refuse is never opened; the error stays the one "An unusable skill path is an error where
+needed" gives.
+
+#### Scenario: Bad path and a symlink out of the skill
+
+- **WHEN** git source `mp` holds `skills/$(x)/tdd/SKILL.md` as a symlink leading outside its skill, and `mp/tdd` is an
+  **Entry**
+- **THEN** the command exits non-zero, its error holding `skills/\044\050x\051/tdd` and no `$(`
+
+#### Scenario: Bad path and a SKILL.md that is a device
+
+- **WHEN** path source `own` holds `my skills/tdd/SKILL.md` as a symlink to `/dev/zero`, and `own/tdd` is the only
+  **Entry**
+- **THEN** the command exits non-zero, and `/dev/zero` is never opened
 
 ### Requirement: Invalid names are escaped
 
