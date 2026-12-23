@@ -99,6 +99,17 @@ repos:
         language: system
         pass_filenames: false
         files: ^(\.pre-commit-config\.yaml|README\.md|pyproject\.toml|uv\.lock|\.github/commitlint/package-lock\.json|\.github/workflows/ci\.yml|scripts/check_pins\.py)$
+      # Refuses a spec or change `openspec` finds an error or a warning in, such as a requirement over 500
+      # characters. `validate` takes one name at most, so no file names; `env` turns its telemetry off.
+      - id: openspec
+        name: openspec
+        entry: env OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive
+        language: node
+        additional_dependencies:
+          # The version AGENTS.md names.
+          - "@fission-ai/openspec@2.4.1"
+        pass_filenames: false
+        files: ^(openspec/|\.pre-commit-config\.yaml$)
 
   # Dependabot reads its config only on main, so nothing else checks it before the merge.
   - repo: https://github.com/python-jsonschema/check-jsonschema

@@ -38,7 +38,7 @@ shorten). The number is how many requirements are over the limit.
 
 ## 3. The hook
 
-- [ ] 3.1 `build(openspec): validate the specs in a hook`: the `openspec` hook in `.pre-commit-config.yaml`
+- [x] 3.1 `build(openspec): validate the specs in a hook`: the `openspec` hook in `.pre-commit-config.yaml`
   (`language: node`, `@fission-ai/openspec@2.4.1`, `validate --all --strict --no-interactive`, `pass_filenames: false`,
   `files: ^openspec/`, telemetry off); verify `uv run pre-commit run openspec --all-files` passes with no `openspec` on
   `PATH`, and fails with a requirement made longer than 500 characters
