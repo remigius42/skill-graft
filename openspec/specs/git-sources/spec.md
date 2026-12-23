@@ -64,15 +64,20 @@ The cache repository SHALL use the remote's object format, SHA-1 or SHA-256, so 
 
 A command that reads a git **Source**'s skills SHALL read them at its `ref`, exactly, and SHALL never change `ref` or
 read any other commit. A commit in the cache whose files at the `subdirectory` read are in the cache too SHALL be used
-without contacting the remote. When the commit is missing, the command SHALL fetch every branch; if the commit is still
-missing, that SHALL be an error naming the alias and the `ref`. When only files are missing, it SHALL fetch just those.
-With git 2.44 or later, looking up whether the cache holds a commit or a file SHALL never contact the remote.
+without contacting the remote. With git 2.44 or later, looking up whether the cache holds a commit or a file SHALL never
+contact the remote.
 
 #### Scenario: Upstream moved on
 
 - **WHEN** `ref` names commit A, A has been read before, the remote's branch has moved to commit B, and the user runs
   `deploy`
 - **THEN** the vendored skills are those at A, the remote is not contacted, and `skill-graft.toml` is unchanged
+
+### Requirement: Fetch what the cache lacks at the ref
+
+When the commit a `ref` names is missing from the cache, a command that reads a git **Source**'s skills SHALL fetch
+every branch; if the commit is still missing, that SHALL be an error naming the alias and the `ref`. When only files at
+the `subdirectory` read are missing, it SHALL fetch just those.
 
 #### Scenario: Fresh machine
 
@@ -110,12 +115,8 @@ and telling the user to run the one `skill-graft update` command naming them all
 
 A git **Source**'s folder SHALL be the full tree of its `ref` with the bytes as committed, the same on every machine:
 files marked `export-ignore` included, no `.gitattributes` conversion or filter applied, exec bits and symlinks kept;
-with `subdirectory`, that folder of the tree. Skill discovery and vendoring then work as for a path **Source**, except
-that discovery follows only symlinked folders that stay inside the **Source**'s folder, and opens a `SKILL.md` that is a
-symlink only when it resolves inside its **Skill**'s folder: their author is not the user. A **Skill** whose `SKILL.md`
-is a symlink resolving outside its folder SHALL have an unreadable name, its error naming the link by its full path and
-not what it leads to. Submodules SHALL be skipped and LFS objects SHALL NOT be fetched (their pointer files are vendored
-as committed).
+with `subdirectory`, that folder of the tree. Submodules SHALL be skipped and LFS objects SHALL NOT be fetched (their
+pointer files are vendored as committed).
 
 #### Scenario: Skill from git
 
@@ -127,6 +128,24 @@ as committed).
 - **WHEN** commit A has `.gitattributes` with `* text eol=crlf` and `*.md filter=f`, the user's git config defines
   `filter.f.smudge`, and `SKILL.md` was committed with LF line endings
 - **THEN** the vendored `SKILL.md` equals the committed blob byte for byte
+
+#### Scenario: Hostile tree
+
+- **WHEN** commit A holds two entries named `a`, a symlink to a folder outside and a folder holding `x`
+- **THEN** the command exits non-zero naming `a`, and nothing is written outside the cache
+
+#### Scenario: Modes kept
+
+- **WHEN** commit A holds an executable `scripts/run.sh` and a symlink `refs/a.md` → `b.md` inside a skill
+- **THEN** the vendored `run.sh` is executable and `a.md` holds `b.md`'s content
+
+### Requirement: Links in a git Source stay inside it
+
+In a git **Source**'s folder, skill discovery and vendoring SHALL work as for a path **Source**, except that discovery
+follows only symlinked folders that stay inside the **Source**'s folder, and opens a `SKILL.md` that is a symlink only
+when it resolves inside its **Skill**'s folder: their author is not the user. A **Skill** whose `SKILL.md` is a symlink
+resolving outside its folder SHALL have an unreadable name, its error naming the link by its full path and not what it
+leads to.
 
 #### Scenario: Link out of the tree
 
@@ -152,16 +171,6 @@ as committed).
 - **WHEN** commit A holds `tdd/SKILL.md` as a symlink to `tdd/main.md`, whose front matter holds `name: tdd`, and
   `mp/tdd` is an **Entry**
 - **THEN** `deploy` vendors `.apm/skills/tdd/` with `SKILL.md` holding `main.md`'s content
-
-#### Scenario: Hostile tree
-
-- **WHEN** commit A holds two entries named `a`, a symlink to a folder outside and a folder holding `x`
-- **THEN** the command exits non-zero naming `a`, and nothing is written outside the cache
-
-#### Scenario: Modes kept
-
-- **WHEN** commit A holds an executable `scripts/run.sh` and a symlink `refs/a.md` → `b.md` inside a skill
-- **THEN** the vendored `run.sh` is executable and `a.md` holds `b.md`'s content
 
 ### Requirement: Read only the subdirectory
 
@@ -314,11 +323,10 @@ its remote and later fetches and git's housekeeping ran: the repository may then
 
 ### Requirement: Fetch only what is read
 
-A clone, and each later fetch into it, SHALL download commits and trees but no file contents; an export SHALL download
-the contents of the files it writes and no others, in one request to the remote. An export SHALL hold only the
-**Source**'s `subdirectory` of the tree, and the entries on the way to it. A repository cloned whole before, or from a
-remote refusing partial clones, SHALL stay whole; one whose remote refuses files by name SHALL be fetched whole, once,
-outside `update --dry-run`, with git 2.36 or later. Any other failure to fetch files SHALL leave the repository as it
+A clone, and each later fetch into it, SHALL download commits and trees but no file contents, except in a repository
+"Repositories that are whole" names; an export SHALL download the contents of the files it writes and no others, in one
+request to the remote. An export SHALL hold only the **Source**'s `subdirectory` of the tree, and the entries on the way
+to it. Any failure to fetch files but a refusal "Repositories that are whole" names SHALL leave the repository as it
 was.
 
 #### Scenario: One subdirectory of a monorepo
@@ -326,6 +334,18 @@ was.
 - **WHEN** commit A of `cp` holds `pstack/skills/tdd/SKILL.md` and `harness/big.bin`, `subdirectory = "pstack/skills"`,
   and the cache is empty
 - **THEN** after `deploy` the cache holds neither the contents of `harness/big.bin` nor an export of it
+
+#### Scenario: Files unreachable for a moment
+
+- **WHEN** the cache holds a blobless repository of `mp`, the export of a new `ref` needs files, and the remote is
+  unreachable
+- **THEN** the command exits non-zero naming `mp` and the URL, and a later fetch into the repository still downloads no
+  file contents
+
+### Requirement: Repositories that are whole
+
+A repository cloned whole before, or from a remote refusing partial clones, SHALL stay whole; one whose remote refuses
+files by name SHALL be fetched whole, once, outside `update --dry-run`, with git 2.36 or later.
 
 #### Scenario: Remote without partial clones
 
@@ -338,13 +358,6 @@ was.
   name, and the cache is empty
 - **THEN** `deploy` vendors the skills at the `ref`, the repository then holds every file of every branch, and a later
   `deploy` at another `ref` asks the remote for nothing by name
-
-#### Scenario: Files unreachable for a moment
-
-- **WHEN** the cache holds a blobless repository of `mp`, the export of a new `ref` needs files, and the remote is
-  unreachable
-- **THEN** the command exits non-zero naming `mp` and the URL, and a later fetch into the repository still downloads no
-  file contents
 
 #### Scenario: Repository cloned whole before
 
