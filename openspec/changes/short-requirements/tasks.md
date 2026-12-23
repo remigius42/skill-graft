@@ -33,7 +33,7 @@ shorten). The number is how many requirements are over the limit.
 - [x] 2.14 `docs(specs): shorten skill-discovery's requirements` (2); verify, then a fresh agent compares old and new
 - [x] 2.15 `docs(specs): shorten patches' requirement` (1); verify, then a fresh agent compares old and new
 - [x] 2.16 `docs(specs): shorten init's requirement` (1); verify
-- [ ] 2.17 `docs(specs): shorten renames' requirement` (1); verify
+- [x] 2.17 `docs(specs): shorten renames' requirement` (1); verify
 - [ ] 2.18 `docs(specs): shorten scope's requirement` (1); verify
 
 ## 3. The hook

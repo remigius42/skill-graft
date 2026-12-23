@@ -157,17 +157,28 @@ A `[rename]` key naming no **Hull** **Skill** SHALL be a warning naming the key,
 ### Requirement: Deployed names are unique
 
 Two **Hull** **Skills** with the same **Deployed name**, compared ignoring case, SHALL be an error naming both and a
-change that would separate them, and the command SHALL then write nothing. Every command that computes the **Hull**
-SHALL report a clash between **Entries** before any **Source** is read or a remote contacted, except `rename` and
-`bind`, which first read the **Source** of the **Skill ID** they are given, and no other, to check it. The hint SHALL
-name a `[rename]` line for a clashing **Skill** with neither a `[rename]` key nor a **Prefix**; else the `[rename]`
-value of a renamed one to change; else, for a prefixed one, that a `[rename]` key for it would, or its **Source**'s
-`prefix` unless another clashing **Skill** is of that **Source**.
+change that would separate them, and the command SHALL then write nothing.
 
 #### Scenario: Clash across sources
 
 - **WHEN** `mp/tdd` and `own/tdd` are both **Entries**, neither renamed
 - **THEN** `deploy` exits non-zero naming both and `[rename]`, and leaves `.apm/skills/` and the lock unchanged
+
+#### Scenario: Clash through a reference
+
+- **WHEN** **Entry** `own/grilling` exists, and **Entry** `mp/tdd` calls `/grilling`, resolved to `mp/grilling`
+- **THEN** `deploy` exits non-zero naming `mp/grilling` and `own/grilling`
+
+#### Scenario: Rename settles a clash
+
+- **WHEN** `mp/tdd` and `own/tdd` are both **Entries**, and `[rename]` has `"own/tdd" = "own-tdd"`
+- **THEN** `deploy` vendors `tdd/` and `own-tdd/`, and exits 0
+
+### Requirement: Clashing Entries are reported before any fetch
+
+Every command that computes the **Hull** SHALL report a clash between **Entries** before any **Source** is read or a
+remote contacted, except `rename` and `bind`, which first read the **Source** of the **Skill ID** they are given, and no
+other, to check it.
 
 #### Scenario: Entries clash before any fetch
 
@@ -188,15 +199,11 @@ value of a renamed one to change; else, for a prefixed one, that a `[rename]` ke
 - **THEN** it exits non-zero naming `mp/tdd` and `own/tdd`, fetches nothing for `other`, and `skill-graft.toml` is
   unchanged
 
-#### Scenario: Clash through a reference
+### Requirement: The change that separates a clash
 
-- **WHEN** **Entry** `own/grilling` exists, and **Entry** `mp/tdd` calls `/grilling`, resolved to `mp/grilling`
-- **THEN** `deploy` exits non-zero naming `mp/grilling` and `own/grilling`
-
-#### Scenario: Rename settles a clash
-
-- **WHEN** `mp/tdd` and `own/tdd` are both **Entries**, and `[rename]` has `"own/tdd" = "own-tdd"`
-- **THEN** `deploy` vendors `tdd/` and `own-tdd/`, and exits 0
+The hint of a clash SHALL name a `[rename]` line for a clashing **Skill** with neither a `[rename]` key nor a
+**Prefix**; else the `[rename]` value of a renamed one to change; else, for a prefixed one, that a `[rename]` key for it
+would, or its **Source**'s `prefix` unless another clashing **Skill** is of that **Source**.
 
 #### Scenario: Rename onto another skill's name
 
