@@ -26,7 +26,7 @@ shorten). The number is how many requirements are over the limit.
 - [x] 2.7 `docs(specs): shorten edit's requirements` (5); verify, then a fresh agent compares old and new
 - [x] 2.8 `docs(specs): shorten explain's requirements` (4); verify
 - [x] 2.9 `docs(specs): shorten hull's requirements` (4); verify
-- [ ] 2.10 `docs(specs): shorten resolve's requirements` (4); verify
+- [x] 2.10 `docs(specs): shorten resolve's requirements` (4); verify
 - [ ] 2.11 `docs(specs): shorten cli's requirements` (3); verify, then a fresh agent compares old and new
 - [ ] 2.12 `docs(specs): shorten git-sources' requirements` (3); verify, then a fresh agent compares old and new
 - [ ] 2.13 `docs(specs): shorten config's requirements` (2); verify, then a fresh agent compares old and new

@@ -48,28 +48,9 @@ from the cache.
 ### Requirement: Lock content
 
 `skill-graft.lock`, a TOML file at `~/.apm/skill-graft/skill-graft.lock` even when `skill-graft.toml` is a symlink,
-SHALL record: each declared **Source**'s alias with its URL, `ref` and `subdirectory` when set, or its resolved folder
-(in project scope relative to the **Package** when inside the project root, else its `path` without empty or `.`
-segments when that starts with `~/` and has no `..` segment, else absolute); each **Hull** **Skill**'s **Skill ID**,
-whether it is an **Entry**, and a SHA-256 hash of its folder as vendored; the config's `reference-prefix`, top-level
-after `version`, only when set; and each edge: from, to, kind (`slash`, `skill-tool` or `prose`), and `bind = true` when
-a **Bind** decided it. One edge per from, to, kind and `bind`.
-
-#### Scenario: Edges with kinds
-
-- **WHEN** `mp/tdd` calls `/grilling` and `Skill(notes)`, and `[bind]` has `"mp/notes" = "own/notes"`
-- **THEN** the lock holds edges `mp/tdd` → `mp/grilling` of kind `slash`, and `mp/tdd` → `own/notes` of kind
-  `skill-tool` with `bind = true`
-
-#### Scenario: Bound and default edge to one skill
-
-- **WHEN** `mp/tdd` calls `/g`, bound by `"mp/g" = "own/notes"`, and `/notes`, resolved by default to `own/notes`
-- **THEN** the lock holds two `slash` edges `mp/tdd` → `own/notes`, one with `bind = true`, and the tree shows both
-
-#### Scenario: Prose edge
-
-- **WHEN** `mp/tdd` calls `/grilling` and mentions `` `grilling` ``
-- **THEN** the lock holds edges `mp/tdd` → `mp/grilling` of kinds `slash` and `prose`
+SHALL record: each declared **Source**'s alias with its URL, `ref` and `subdirectory` when set, or its resolved folder;
+each **Hull** **Skill**'s **Skill ID**, whether it is an **Entry**, and a SHA-256 hash of its folder as vendored; the
+config's `reference-prefix`, top-level after `version`, only when set; and each edge.
 
 #### Scenario: Symlinked config
 
@@ -80,6 +61,25 @@ a **Bind** decided it. One edge per from, to, kind and `bind`.
 
 - **WHEN** `resolve` runs twice and only a file inside `own/notes` changed in between
 - **THEN** only the hash of `own/notes` differs between the two locks
+
+#### Scenario: Subdirectory recorded
+
+- **WHEN** `[sources.cp]` has `git`, `ref` and `subdirectory = "pstack/skills"`, and `[sources.mp]` has no
+  `subdirectory`
+- **THEN** the lock's table for `cp` holds `subdirectory = "pstack/skills"`, and the one for `mp` holds no
+  `subdirectory`
+
+#### Scenario: Reference prefix recorded
+
+- **WHEN** `reference-prefix = "foo:"`
+- **THEN** the lock holds `reference-prefix = "foo:"` after `version`, and without the key the lock holds no
+  `reference-prefix` and is byte for byte as before
+
+### Requirement: How the lock records a path Source's folder
+
+The lock SHALL record a path **Source**'s resolved folder, in project scope relative to the **Package** when inside the
+project root, else its `path` without empty or `.` segments when that starts with `~/` and has no `..` segment, else
+absolute.
 
 #### Scenario: Project source inside the project
 
@@ -118,18 +118,26 @@ a **Bind** decided it. One edge per from, to, kind and `bind`.
 - **WHEN** in user scope `[sources.own]` has `path = "~/skills"`
 - **THEN** the lock records `own`'s path as the absolute folder
 
-#### Scenario: Subdirectory recorded
+### Requirement: How the lock records an edge
 
-- **WHEN** `[sources.cp]` has `git`, `ref` and `subdirectory = "pstack/skills"`, and `[sources.mp]` has no
-  `subdirectory`
-- **THEN** the lock's table for `cp` holds `subdirectory = "pstack/skills"`, and the one for `mp` holds no
-  `subdirectory`
+The lock SHALL record of each edge: from, to, kind (`slash`, `skill-tool` or `prose`), and `bind = true` when a **Bind**
+decided it. One edge per from, to, kind and `bind`.
 
-#### Scenario: Reference prefix recorded
+#### Scenario: Edges with kinds
 
-- **WHEN** `reference-prefix = "foo:"`
-- **THEN** the lock holds `reference-prefix = "foo:"` after `version`, and without the key the lock holds no
-  `reference-prefix` and is byte for byte as before
+- **WHEN** `mp/tdd` calls `/grilling` and `Skill(notes)`, and `[bind]` has `"mp/notes" = "own/notes"`
+- **THEN** the lock holds edges `mp/tdd` → `mp/grilling` of kind `slash`, and `mp/tdd` → `own/notes` of kind
+  `skill-tool` with `bind = true`
+
+#### Scenario: Bound and default edge to one skill
+
+- **WHEN** `mp/tdd` calls `/g`, bound by `"mp/g" = "own/notes"`, and `/notes`, resolved by default to `own/notes`
+- **THEN** the lock holds two `slash` edges `mp/tdd` → `own/notes`, one with `bind = true`, and the tree shows both
+
+#### Scenario: Prose edge
+
+- **WHEN** `mp/tdd` calls `/grilling` and mentions `` `grilling` ``
+- **THEN** the lock holds edges `mp/tdd` → `mp/grilling` of kinds `slash` and `prose`
 
 ### Requirement: Lock is deterministic
 
@@ -147,11 +155,9 @@ differ. The lock SHALL be replaced atomically.
 
 `resolve` SHALL print the **Hull** in the style of `cargo tree`: each **Entry** at the top level in TOML order, expanded
 there; under each **Skill**, one line per edge naming the **Skill** and the **Reference** as written upstream (`/name`,
-`Skill(name)`, `` `name` `` or `name` plus `prose`, plus `bind` when a **Bind** decided it). A renamed **Skill** SHALL
-be named `<skill id> as <deployed name>` on every line, and a patched one SHALL be followed by `(patched)` on every
-line. A `prose` edge SHALL have a line only when vendoring rewrites it: its target's **Deployed name** differs from the
-name written. A **Skill** SHALL be expanded once, at its first depth-first line; its later lines, and any nested line
-for an **Entry**, SHALL end in `(*)` and not expand.
+`Skill(name)`, `` `name` `` or `name` plus `prose`, plus `bind` when a **Bind** decided it). A **Skill** SHALL be
+expanded once, at its first depth-first line; its later lines, and any nested line for an **Entry**, SHALL end in `(*)`
+and not expand.
 
 #### Scenario: Tree
 
@@ -169,6 +175,28 @@ for an **Entry**, SHALL end in `(*)` and not expand.
   └── own/x (Skill(x), bind)
   ```
 
+### Requirement: Renamed and patched Skills in the tree
+
+In the tree, a renamed **Skill** SHALL be named `<skill id> as <deployed name>` on every line, and a patched one SHALL
+be followed by `(patched)` on every line.
+
+#### Scenario: Patches marked
+
+- **WHEN** **Entry** `mp/tdd` calls `/grilling`, `[patches]` names `mp/tdd` and `mp/grilling`, and `[rename]` has
+  `"mp/grilling" = "mp-grilling"`
+
+- **THEN** `resolve` prints
+
+  ```text
+  mp/tdd (patched)
+  └── mp/grilling as mp-grilling (patched) (/grilling)
+  ```
+
+### Requirement: Prose edges in the tree
+
+A `prose` edge SHALL have a line in the tree only when vendoring rewrites it: its target's **Deployed name** differs
+from the name written.
+
 #### Scenario: Renames marked
 
 - **WHEN** `mp/tdd` calls `/grilling` and mentions `` `grilling` `` and `` `notes` ``, `[rename]` has
@@ -181,18 +209,6 @@ for an **Entry**, SHALL end in `(*)` and not expand.
   ├── mp/grilling as mp-grilling (/grilling)
   └── mp/grilling as mp-grilling (`grilling`, prose) (*)
   mp/notes
-  ```
-
-#### Scenario: Patches marked
-
-- **WHEN** **Entry** `mp/tdd` calls `/grilling`, `[patches]` names `mp/tdd` and `mp/grilling`, and `[rename]` has
-  `"mp/grilling" = "mp-grilling"`
-
-- **THEN** `resolve` prints
-
-  ```text
-  mp/tdd (patched)
-  └── mp/grilling as mp-grilling (patched) (/grilling)
   ```
 
 #### Scenario: Bound prose shown
@@ -239,13 +255,7 @@ and `deploy` write the same lock for the same input.
 ### Requirement: Prose suggestions
 
 `resolve` SHALL print, after the tree, each suggested **Skill** with the **Skills** mentioning it and how to accept it
-(`skill-graft add <skill id>`, named in the header), sorted, on standard output. `deploy` and `update` SHALL NOT print
-them, but when there are any SHALL print one line on standard error,
-`skill-graft: <n> prose suggestion(s): run skill-graft resolve`; `update` counts those of the new tips, and after
-`--dry-run`, whose tips `resolve` cannot see yet, prints
-`skill-graft: <n> prose suggestion(s) at the new tips: update, then run skill-graft resolve` instead, unless it moves no
-`ref`: `resolve` then sees the same tips, and the line is `update`'s. `deploy --into` SHALL print no such line:
-`resolve` would rewrite the **Package**'s lock, and the lock in the `--into` folder lists the suggestions.
+(`skill-graft add <skill id>`, named in the header), sorted, on standard output.
 
 #### Scenario: Suggestion printed
 
@@ -257,6 +267,13 @@ them, but when there are any SHALL print one line on standard error,
 
 - **WHEN** no prose **Reference** points outside the **Hull**
 - **THEN** `resolve` prints the tree alone, and `deploy` prints no suggestion line
+
+### Requirement: Deploy and update announce suggestions
+
+`deploy` and `update` SHALL NOT print the prose suggestions, but when there are any SHALL print one line on standard
+error, `skill-graft: <n> prose suggestion(s): run skill-graft resolve`; `update` counts those of the new tips.
+`deploy --into` SHALL print no such line: `resolve` would rewrite the **Package**'s lock, and the lock in the `--into`
+folder lists the suggestions.
 
 #### Scenario: Deploy announces suggestions
 
@@ -274,6 +291,13 @@ them, but when there are any SHALL print one line on standard error,
 - **WHEN** at the new tip `mp/tdd` mentions `diagnosing-bugs`, not in the **Hull**, and the user runs `update`
 - **THEN** stderr holds `skill-graft: 1 prose suggestion(s): run skill-graft resolve`
 
+### Requirement: An update dry run announces suggestions
+
+After `--dry-run`, whose tips `resolve` cannot see yet, `update` SHALL print
+`skill-graft: <n> prose suggestion(s) at the new tips: update, then run skill-graft resolve` in place of the line
+"Deploy and update announce suggestions" gives, unless it moves no `ref`: `resolve` then sees the same tips, and the
+line is `update`'s.
+
 #### Scenario: Dry run announces suggestions
 
 - **WHEN** the same, with `update --dry-run`
@@ -290,8 +314,7 @@ them, but when there are any SHALL print one line on standard error,
 The lock SHALL record each **Hull** **Skill**'s `upstream` folder relative to its **Source**'s root, in either
 **Scope**: the folder its **Patches** apply to, in the cache export at the `ref` or in a path **Source**. A git
 **Source**'s root is the repository's, so `upstream` includes any `subdirectory`. A patched **Skill** SHALL also record
-its `patches`, as written in the TOML, in apply order. Each hash SHALL cover the folder as vendored, **Patches**
-applied, so `resolve` and `deploy` write the same lock for the same input.
+its `patches`, as written in the TOML, in apply order.
 
 #### Scenario: Upstream recorded
 
@@ -323,6 +346,11 @@ applied, so `resolve` and `deploy` write the same lock for the same input.
 - **THEN** the lock's entry for `mp/tdd` holds `patches = ["patches/b.patch", "patches/a.patch"]`, and entries of
   unpatched **Skills** hold no `patches`
 
+### Requirement: Lock hashes cover patches
+
+Each hash in the lock SHALL cover the folder as vendored, **Patches** applied, so `resolve` and `deploy` write the same
+lock for the same input.
+
 #### Scenario: Patch changes the hash
 
 - **WHEN** `resolve` runs, then a patch to `mp/tdd` is declared and it runs again
@@ -348,9 +376,9 @@ suggestion with `id` and `from`. Any change to these keys or their meaning SHALL
 
 ### Requirement: Resolve dry run and diff
 
-`resolve --dry-run` and `resolve --diff-file <file>` SHALL behave as the editing commands' `--dry-run` and `--diff-file`
-do, the **Hull diff** that of the **Vendored copies** against the **Hull** of `skill-graft.toml` as it stands, and the
-hint `review: skill-graft resolve --dry-run --diff-file <file>`. Its dry run SHALL say
+`resolve --dry-run` and `resolve --diff-file <file>` SHALL behave as those of the editing commands do, the **Hull diff**
+that of the **Vendored copies** against the **Hull** of `skill-graft.toml` as it stands, and the hint
+`review: skill-graft resolve --dry-run --diff-file <file>`. Its dry run SHALL say
 `dry run: skill-graft.lock and .apm/skills/ not written`. Its file's header's second line SHALL say it compares the
 **Vendored copies** against what `skill-graft.toml` as it stands would vendor.
 
