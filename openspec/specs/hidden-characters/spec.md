@@ -41,37 +41,44 @@ code point and class. `skill-graft.toml` is the user's, not a **Skill**, and SHA
 
 ### Requirement: Which files are read
 
-A Markdown file SHALL be read as UTF-8, and one that does not decode strictly as UTF-8 SHALL fail resolution, naming it,
-since its **References** could not be read. Any other file SHALL be read, in this order: in UTF-32 or UTF-16 after a
-byte order mark for it, the UTF-32 marks tried first; else as UTF-8 when it decodes strictly, NUL bytes included; else,
-when it holds no NUL byte, as UTF-8 with each byte that is not UTF-8 counting as no character. A file with a NUL byte
-that none of these decode is binary and SHALL be skipped. A file that cannot be read at all SHALL fail resolution,
-naming it.
+A file that is not Markdown SHALL be read, in this order: in UTF-32 or UTF-16 after a byte order mark for it, the UTF-32
+marks tried first; else as UTF-8 when it decodes strictly, NUL bytes included; else, when it holds no NUL byte, as UTF-8
+with each byte that is not UTF-8 counting as no character. A file with a NUL byte that none of these decode is binary
+and SHALL be skipped.
 
 #### Scenario: UTF-16 file
 
 - **WHEN** a **Hull** **Skill**'s `references/guide.txt` is UTF-16LE with a byte order mark and holds U+E0041
 - **THEN** `skill-graft resolve` exits 1, naming that file
 
-#### Scenario: NUL byte in text
-
-- **WHEN** a **Hull** **Skill**'s `SKILL.md` holds a NUL byte and U+E0041, and is otherwise UTF-8
-- **THEN** `skill-graft resolve` exits 1, naming `SKILL.md` and `U+E0041`
-
 #### Scenario: One invalid byte
 
 - **WHEN** a **Hull** **Skill**'s `notes.txt` holds byte 0xFF and U+E0041
 - **THEN** `skill-graft resolve` exits 1, naming `notes.txt` and `U+E0041`
+
+#### Scenario: Binary file
+
+- **WHEN** a **Hull** **Skill** holds a PNG image, which has NUL bytes
+- **THEN** the image is not read, and resolution goes on
+
+### Requirement: Markdown is read as UTF-8
+
+A Markdown file SHALL be read as UTF-8, and one that does not decode strictly as UTF-8 SHALL fail resolution, naming it,
+since its **References** could not be read.
+
+#### Scenario: NUL byte in text
+
+- **WHEN** a **Hull** **Skill**'s `SKILL.md` holds a NUL byte and U+E0041, and is otherwise UTF-8
+- **THEN** `skill-graft resolve` exits 1, naming `SKILL.md` and `U+E0041`
 
 #### Scenario: Markdown that is not UTF-8
 
 - **WHEN** a **Hull** **Skill**'s `guide.md` holds byte 0xFF, or is UTF-16 with a byte order mark
 - **THEN** `skill-graft resolve` exits 1, naming `guide.md` as not UTF-8
 
-#### Scenario: Binary file
+### Requirement: An unreadable file fails resolution
 
-- **WHEN** a **Hull** **Skill** holds a PNG image, which has NUL bytes
-- **THEN** the image is not read, and resolution goes on
+A file that cannot be read at all, Markdown or not, SHALL fail resolution, naming it.
 
 #### Scenario: Unreadable file
 
@@ -110,10 +117,8 @@ checked too, named by its path inside the **Skill** as in the patched copy.
 
 A **Skill** holding a **Hidden character**, or a Markdown file that is not UTF-8, SHALL still have its other
 **References** read, so the walk reaches every **Skill** it would, and one run SHALL report every **Hidden character**
-and every such Markdown file of the **Hull**. Like a failing **Patch**, they SHALL be reported before another error that
-stops the walk: the error SHALL list the failing **Patches** under `patches do not apply:`, then these under
-`hidden characters:`, then that error. The warnings for unused `[rename]`, `[patches]` and `[bind]` keys SHALL be left
-out.
+and every such Markdown file of the **Hull**. The warnings for unused `[rename]`, `[patches]` and `[bind]` keys SHALL be
+left out.
 
 #### Scenario: Two skills
 
@@ -124,6 +129,12 @@ out.
 
 - **WHEN** **Entry** `mp/tdd`'s `notes.md` is Latin-1, and `mp/tdd` calls `/grilling`, which holds U+202E
 - **THEN** one `skill-graft resolve` reports both
+
+### Requirement: Hidden characters are reported before the walk's error
+
+Like a failing **Patch**, **Hidden characters** and Markdown files that are not UTF-8 SHALL be reported before another
+error that stops the walk: the error SHALL list the failing **Patches** under `patches do not apply:`, then these under
+`hidden characters:`, then that error.
 
 #### Scenario: With a failing patch
 
