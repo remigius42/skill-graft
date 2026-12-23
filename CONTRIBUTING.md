@@ -69,6 +69,10 @@ hook ([scripts/check_pins.py](scripts/check_pins.py)) fails, naming both sides, 
   of the old version (`grep -rnF '<old version>' docs src tests`)
 - the commitlint hook's `@commitlint/config-conventional` and `.github/commitlint/`:
   `npm install --prefix .github/commitlint --package-lock-only --ignore-scripts --save-exact @commitlint/cli@<version> @commitlint/config-conventional@<version>`
+- the `openspec` hook's `@fission-ai/openspec` and the install command in `AGENTS.md`; Dependabot and `autoupdate` skip
+  both, so bump them by hand: change the two, run that command, then `openspec update` with the workflows propose,
+  explore, apply, update, archive and verify in your global OpenSpec profile, commit what it regenerates in `.agents/`
+  and `.claude/`, and fix what `openspec validate --all --strict` now refuses
 - `node` under `default_language_version` and `node-version` in the commitlint job of `.github/workflows/ci.yml`
 
 Nothing bumps node or the digest of the `test-root` job's container image: update them by hand, now and then.

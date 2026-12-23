@@ -15,6 +15,7 @@ HOOKS = ".pre-commit-config.yaml"
 CI = ".github/workflows/ci.yml"
 LOCK = ".github/commitlint/package-lock.json"
 PRESET = "@commitlint/config-conventional"
+OPENSPEC = "@fission-ai/openspec"
 
 
 # A YAML value: unquoted, up to a comment.
@@ -46,6 +47,7 @@ def mismatches(root: Path) -> list[str]:
     hooks = (root / HOOKS).read_text()
     mypy = block(hooks, r"\s*- repo: .*/mirrors-mypy$")
     commitlint = block(hooks, r"\s*- repo: .*/commitlint-pre-commit-hook$")
+    openspec = block(hooks, r"\s*- id: openspec$")
     languages = block(hooks, r"default_language_version:")
     job = block((root / CI).read_text(), r"\s*commitlint:")
     pyproject = tomllib.loads((root / "pyproject.toml").read_text())
@@ -56,6 +58,7 @@ def mismatches(root: Path) -> list[str]:
         locked.setdefault(package["name"], []).append(package["version"])
     npm = json.loads((root / LOCK).read_text())["packages"]
     readme = (root / "README.md").read_text()
+    agents = (root / "AGENTS.md").read_text()
     # A frozen rev names its tag in a comment; any other rev is the tag.
     rev = found(r"^\s+rev: \S+\s+# frozen: v?(\S+)", mypy) or found(
         r"^\s+rev: v?(\S+)", mypy
@@ -128,6 +131,11 @@ def mismatches(root: Path) -> list[str]:
                 if (v := npm.get(f"node_modules/{PRESET}", {}).get("version"))
                 else [],
             ),
+        ),
+        (
+            OPENSPEC,
+            ("the openspec hook", re.findall(rf'"{OPENSPEC}@([^"]+)"', openspec)),
+            ("AGENTS.md", re.findall(rf"{OPENSPEC}@([\w.]*\w)", agents)),
         ),
         (
             "node",

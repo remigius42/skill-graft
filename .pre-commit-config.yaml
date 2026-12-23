@@ -98,7 +98,7 @@ repos:
         entry: uv run python scripts/check_pins.py
         language: system
         pass_filenames: false
-        files: ^(\.pre-commit-config\.yaml|README\.md|pyproject\.toml|uv\.lock|\.github/commitlint/package-lock\.json|\.github/workflows/ci\.yml|scripts/check_pins\.py)$
+        files: ^(\.pre-commit-config\.yaml|AGENTS\.md|README\.md|pyproject\.toml|uv\.lock|\.github/commitlint/package-lock\.json|\.github/workflows/ci\.yml|scripts/check_pins\.py)$
       # Refuses a spec or change `openspec` finds an error or a warning in, such as a requirement over 500
       # characters. `validate` takes one name at most, so no file names; `env` turns its telemetry off.
       - id: openspec

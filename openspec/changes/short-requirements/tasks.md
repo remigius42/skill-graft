@@ -40,9 +40,9 @@ shorten). The number is how many requirements are over the limit.
 
 - [x] 3.1 `build(openspec): validate the specs in a hook`: the `openspec` hook in `.pre-commit-config.yaml`
   (`language: node`, `@fission-ai/openspec@2.4.1`, `validate --all --strict --no-interactive`, `pass_filenames: false`,
-  `files: ^openspec/`, telemetry off); verify `uv run pre-commit run openspec --all-files` passes with no `openspec` on
-  `PATH`, and fails with a requirement made longer than 500 characters
-- [ ] 3.2 `build(openspec): check the OpenSpec version named in AGENTS.md`: test-first in `tests/test_check_pins.py`, a
+  `files` matching `openspec/` and the hook config, telemetry off); verify `uv run pre-commit run openspec --all-files`
+  passes with no `openspec` on `PATH`, and fails with a requirement made longer than 500 characters
+- [x] 3.2 `build(openspec): check the OpenSpec version named in AGENTS.md`: test-first in `tests/test_check_pins.py`, a
   pair in `scripts/check_pins.py` of the hook's version and `AGENTS.md`'s; `AGENTS.md` gives the install command and the
   500-character limit, and joins the `files` of the `check-pins` hook; `CONTRIBUTING.md` (Tooling) lists the pair and
   the steps of a bump; verify `uv run pytest tests/test_check_pins.py` passes, and `check-pins` fails when one side

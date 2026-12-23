@@ -24,6 +24,11 @@ repos:
       - id: commitlint
         additional_dependencies:
           - "@commitlint/config-conventional@21.2.4"
+  - repo: local
+    hooks:
+      - id: openspec
+        additional_dependencies:
+          - "@fission-ai/openspec@2.4.1"
 """
 
 PYPROJECT = """\
@@ -63,6 +68,10 @@ name = "tomlkit"
 version = "0.15.2"
 """
 
+AGENTS = """\
+- The skills need OpenSpec: `npm install -g @fission-ai/openspec@2.4.1`.
+"""
+
 CI = """\
 jobs:
   commitlint:
@@ -87,6 +96,7 @@ def repository(root: Path) -> Path:
     (root / ".pre-commit-config.yaml").write_text(HOOKS)
     (root / "pyproject.toml").write_text(PYPROJECT)
     (root / "README.md").write_text(README)
+    (root / "AGENTS.md").write_text(AGENTS)
     (root / "uv.lock").write_text(UV_LOCK)
     (root / ".github" / "workflows" / "ci.yml").write_text(CI)
     lock = root / ".github" / "commitlint" / "package-lock.json"
@@ -194,6 +204,12 @@ def test_matching_pins_pass(tmp_path: Path) -> None:
             "skill-graft==0.3.0",
             "skill-graft==0.4.0",
             "skill-graft==: 0.4.0 in README.md, 0.3.0 in pyproject.toml's version",
+        ),
+        (
+            "AGENTS.md",
+            "openspec@2.4.1",
+            "openspec@2.4.2",
+            ("@fission-ai/openspec: 2.4.1 in the openspec hook, 2.4.2 in AGENTS.md"),
         ),
         (
             "pyproject.toml",
