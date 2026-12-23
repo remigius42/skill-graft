@@ -32,9 +32,7 @@ errors. They SHALL NOT read or write `skill-graft.lock`, write `skill-graft.toml
 
 `why <skill>` SHALL print the **Skill** on the first line, then, as a tree whose lines join with `├─←` and `└─←`, each
 **Skill** with a slash or Skill tool **Reference** resolved to it, labelled as in `resolve`'s tree. Children SHALL be in
-the order the walk reached them, which is the **Hull**'s order. A **Skill** SHALL be expanded once; its later lines end
-in `(*)`. An **Entry** below the first line SHALL be marked `(entry)` and not expanded; the first line SHALL be
-expanded, and marked `(entry)` when the **Skill** is an **Entry**. Prose edges and self-references SHALL be left out.
+the order the walk reached them, which is the **Hull**'s order. Prose edges and self-references SHALL be left out.
 
 #### Scenario: Two paths
 
@@ -50,6 +48,22 @@ expanded, and marked `(entry)` when the **Skill** is an **Entry**. Prose edges a
       └─← mp/tdd (/implement) (entry)
   ```
 
+#### Scenario: Renamed, patched and bound
+
+- **WHEN** **Entry** `mp/tdd` is renamed to `mp-tdd` and patched, and calls `/notes`, bound to `own/notes`
+- **THEN** `skill-graft why own/notes` prints `└─← mp/tdd as mp-tdd (patched) (/notes, bind) (entry)` under `own/notes`
+
+#### Scenario: Prose not shown
+
+- **WHEN** `mp/tdd` calls `/grilling` and also mentions `` `grilling` `` in prose
+- **THEN** `skill-graft why mp/grilling` prints one line for `mp/tdd`, labelled `/grilling`
+
+### Requirement: Why expands a Skill once
+
+In `why`'s tree a **Skill** SHALL be expanded once; its later lines end in `(*)`. An **Entry** below the first line
+SHALL be marked `(entry)` and not expanded; the first line SHALL be expanded, and marked `(entry)` when the **Skill** is
+an **Entry**.
+
 #### Scenario: Repeated skill
 
 - **WHEN** **Entries** `mp/a` and `mp/b` both call `/mid`, `mp/mid` calls `/x` and `/y`, both of which call `/leaf`, and
@@ -61,16 +75,6 @@ expanded, and marked `(entry)` when the **Skill** is an **Entry**. Prose edges a
 
 - **WHEN** `mp/tdd` is an **Entry** that `mp/grilling` also calls, and the user runs `skill-graft why mp/tdd`
 - **THEN** the first line is `mp/tdd (entry)`, followed by the path through `mp/grilling`
-
-#### Scenario: Renamed, patched and bound
-
-- **WHEN** **Entry** `mp/tdd` is renamed to `mp-tdd` and patched, and calls `/notes`, bound to `own/notes`
-- **THEN** `skill-graft why own/notes` prints `└─← mp/tdd as mp-tdd (patched) (/notes, bind) (entry)` under `own/notes`
-
-#### Scenario: Prose not shown
-
-- **WHEN** `mp/tdd` calls `/grilling` and also mentions `` `grilling` `` in prose
-- **THEN** `skill-graft why mp/grilling` prints one line for `mp/tdd`, labelled `/grilling`
 
 ### Requirement: Why accepts a Skill ID or a Deployed name
 
@@ -164,11 +168,8 @@ suggestions.
 
 `tree --format mermaid` SHALL print a Mermaid `flowchart TD`, without a code fence: one subgraph per **Source** that has
 a **Hull** **Skill**, holding one node per such **Skill** labelled as on its tree line (`as <deployed name>`,
-`(patched)`), the **Entries** in a class `entry` drawn amber with a thicker border, and one arrow per pair of
-**Skills**, kind and **Bind** that has a tree line, labelled with the **Reference** as written (`, bind` when a **Bind**
-decided it). Prose arrows SHALL be dotted. The output SHALL be deterministic. Every label SHALL stand in double quotes,
-so parentheses do not break the diagram, and each backtick in it SHALL be written `#96;`, so Mermaid does not read it as
-a Markdown string.
+`(patched)`), the **Entries** in a class `entry` drawn amber with a thicker border, and the arrows "Mermaid arrows"
+describes. The output SHALL be deterministic.
 
 #### Scenario: Diagram
 
@@ -188,11 +189,6 @@ a Markdown string.
     classDef entry fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#451a03
   ```
 
-#### Scenario: Labels quoted
-
-- **WHEN** a **Reference** is written `Skill(grilling)` or `` `grilling` ``
-- **THEN** every node and arrow label in the diagram stands in double quotes, and no label holds a backtick
-
 #### Scenario: No source links
 
 - **WHEN** `[sources.own]` has `path = "~/own"` and `[sources.mp]` has
@@ -200,11 +196,26 @@ a Markdown string.
 - **THEN** their subgraphs are titled `"own"` and `"mp"`, and the diagram holds no `<a`, no `click` line, no `://`, and
   none of `user`, `secret`, `example.com` or `t0k3n`
 
+### Requirement: Mermaid arrows
+
+The Mermaid diagram SHALL hold one arrow per pair of **Skills**, kind and **Bind** that has a tree line, labelled with
+the **Reference** as written (`, bind` when a **Bind** decided it). Prose arrows SHALL be dotted.
+
 #### Scenario: Subgraphs in hull order
 
 - **WHEN** the **Hull** reaches `a/x`, then `b/y`, then `a/z`
 - **THEN** subgraph `s0` is **Source** `a` holding `a/x` and `a/z` in that order, subgraph `s1` is `b`, and every arrow
   follows the last subgraph
+
+### Requirement: Mermaid labels are quoted
+
+Every label of the Mermaid diagram SHALL stand in double quotes, so parentheses do not break the diagram, and each
+backtick in it SHALL be written `#96;`, so Mermaid does not read it as a Markdown string.
+
+#### Scenario: Labels quoted
+
+- **WHEN** a **Reference** is written `Skill(grilling)` or `` `grilling` ``
+- **THEN** every node and arrow label in the diagram stands in double quotes, and no label holds a backtick
 
 ### Requirement: Tree as a mermaid.live link
 
@@ -230,17 +241,7 @@ network call for it and open no browser. `--link` without `--format mermaid` SHA
 A git **Source** URL SHALL name a GitHub or GitLab repository when, as an `https`, `http`, `ssh` or `git` URL or as
 `[user@]host:path`, it holds no `?`, `#`, whitespace or control character, its host is `github.com` or `gitlab.com` in
 any case, and its path is name segments (a letter or digit, then letters, digits, `.`, `_` or `-`), two on GitHub and
-two or more on GitLab, the last optionally ending in `.git`, then optionally one `/`. Its repository URL SHALL be
-`https://<host>/<segments>`, without `.git`, built only from those parts. No other URL names a repository.
-
-#### Scenario: Repository URLs
-
-- **WHEN** a git **Source** URL is one of `https://github.com/o/r.git`, `https://github.com/o/r/`,
-  `http://GitHub.com/o/r`, `git://github.com/o/r.git`, `ssh://git@github.com/o/r.git`,
-  `ssh://git@github.com:22/o/r.git`, `git@github.com:o/r.git`, `github.com:o/r`,
-  `https://user:secret@github.com/o/r.git`, `git@gitlab.com:g/sub/r.git`, `https://oauth2:secret@gitlab.com/g/r`
-- **THEN** its repository URL is `https://github.com/o/r`, or for the GitLab ones `https://gitlab.com/g/sub/r` and
-  `https://gitlab.com/g/r`
+two or more on GitLab, the last optionally ending in `.git`, then optionally one `/`. No other URL names a repository.
 
 #### Scenario: Not a repository
 
@@ -252,15 +253,27 @@ two or more on GitLab, the last optionally ending in `.git`, then optionally one
   `user:tok@github.com:o/r` (host `user`), `https://git<tab>hub.com/o/r` with a tab character
 - **THEN** it names no repository
 
+### Requirement: The repository URL is rebuilt
+
+The repository URL of a git **Source** URL that names a GitHub or GitLab repository SHALL be
+`https://<host>/<segments>`, without `.git`, built only from those parts.
+
+#### Scenario: Repository URLs
+
+- **WHEN** a git **Source** URL is one of `https://github.com/o/r.git`, `https://github.com/o/r/`,
+  `http://GitHub.com/o/r`, `git://github.com/o/r.git`, `ssh://git@github.com/o/r.git`,
+  `ssh://git@github.com:22/o/r.git`, `git@github.com:o/r.git`, `github.com:o/r`,
+  `https://user:secret@github.com/o/r.git`, `git@gitlab.com:g/sub/r.git`, `https://oauth2:secret@gitlab.com/g/r`
+- **THEN** its repository URL is `https://github.com/o/r`, or for the GitLab ones `https://gitlab.com/g/sub/r` and
+  `https://gitlab.com/g/r`
+
 ### Requirement: Mermaid links to GitHub and GitLab
 
 In `tree --format mermaid`, the subgraph of a **Source** whose URL names a GitHub or GitLab repository SHALL be titled
 `alias · <repository URL without https://>`, wrapped in `<a href='<tree>' target='_blank' rel='noopener'>`, `<tree>`
 being the repository URL, then `/tree/<Ref>` on GitHub or `/-/tree/<Ref>` on GitLab, then `/<subdirectory>` if it has
-one, unless git's configuration rewrites the URL (`url.<base>.insteadOf`) or skill-graft's cache holds no repository git
-can read for it. Each of its **Skills** SHALL get its label wrapped the same way, linking to its folder relative to the
-repository root once symbolic links are resolved; a folder resolving outside the repository, which discovery of a git
-**Source** never yields, SHALL get no link. Path segments SHALL be percent-encoded. No `click` line SHALL be printed.
+one, unless "Sources Mermaid does not link" says otherwise. Path segments SHALL be percent-encoded. No `click` line
+SHALL be printed.
 
 #### Scenario: GitHub Source
 
@@ -287,6 +300,12 @@ repository root once symbolic links are resolved; a folder resolving outside the
 - **THEN** the subgraph links to `…/tree/<sha>/c%23/my%20skills` and the **Skill** to
   `…/tree/<sha>/c%23/my%20skills/a%3Fb`
 
+### Requirement: Sources Mermaid does not link
+
+When git's configuration rewrites the URL of a **Source** (`url.<base>.insteadOf`), or skill-graft's cache holds no
+repository git can read for it, its subgraph SHALL have neither the title nor the link "Mermaid links to GitHub and
+GitLab" gives, and its **Skills** SHALL have no link.
+
 #### Scenario: Rewritten URL
 
 - **WHEN** git's configuration has `url.<other>.insteadOf = https://github.com/` and `[sources.mp]` has
@@ -299,6 +318,12 @@ repository root once symbolic links are resolved; a folder resolving outside the
   cache
 - **THEN** `tree --format mermaid` still prints the diagram, then the **Hull**'s warnings; the subgraph is titled
   `"mp"`, and the diagram holds no `<a`
+
+### Requirement: Mermaid links each Skill
+
+Each **Skill** of a **Source** whose subgraph is linked SHALL get its label wrapped the same way, linking to its folder
+relative to the repository root once symbolic links are resolved; a folder resolving outside the repository, which
+discovery of a git **Source** never yields, SHALL get no link.
 
 #### Scenario: Skill folder through a symbolic link
 
