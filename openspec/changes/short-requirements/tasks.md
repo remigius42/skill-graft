@@ -9,7 +9,7 @@ shorten). The number is how many requirements are over the limit.
 
 ## 1. OpenSpec 2.4.1
 
-- [ ] 1.1 `build(openspec): regenerate the skills with OpenSpec 2.4.1`: `openspec update`; `.agents/` in the `exclude`
+- [x] 1.1 `build(openspec): regenerate the skills with OpenSpec 2.4.1`: `openspec update`; `.agents/` in the `exclude`
   of `.pre-commit-config.yaml`, in `.markdownlintignore` and in `ignorePaths` of `.cspell.yaml`; the comments of the
   first two and `AGENTS.md`'s line on `.claude/` name `.agents/` and `openspec update` too, and no commands; verify
   `grep -rn generatedBy .claude/skills/openspec* .agents` finds nothing, each `.claude/skills/openspec*` link resolves,

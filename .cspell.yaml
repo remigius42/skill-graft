@@ -230,5 +230,6 @@ words:
   - WRONLY
 ignorePaths:
   - .git
+  - .agents
   - .claude
   - mutants
