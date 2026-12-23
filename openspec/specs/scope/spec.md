@@ -80,10 +80,8 @@ When the working folder no longer exists, every command except `help` and plain 
 
 `init`, `resolve`, `deploy`, `update`, `add`, `remove`, `rename`, `bind` and `unbind` SHALL print
 `skill-graft: package: <absolute path of the Package>` on stderr before the command's own output, in either **Scope**,
-including when the command fails after its arguments parsed. So SHALL `vet`, which writes nothing without `--into`, as
-the first line of its standard error, before it loads the config: the `graft-vet` skill reads that line alone of it.
-`tree`, `why` and `help` SHALL NOT print it, and neither SHALL a usage error or `init --project` refused in the home
-folder.
+including when the command fails after its arguments parsed. `tree`, `why` and `help` SHALL NOT print it, and neither
+SHALL a usage error or `init --project` refused in the home folder.
 
 #### Scenario: Deploy names the package
 
@@ -104,6 +102,11 @@ folder.
 
 - **WHEN** the user runs `skill-graft unbind mp/tmp`
 - **THEN** stderr starts with `skill-graft: package: <absolute path of the Package>`
+
+### Requirement: Vet names the package first
+
+`vet`, which writes nothing without `--into`, SHALL print the `package:` line as the commands that write do, as the
+first line of its standard error, before it loads the config: the `graft-vet` skill reads that line alone of it.
 
 #### Scenario: Vet names the package
 
