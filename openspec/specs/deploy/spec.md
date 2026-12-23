@@ -11,10 +11,8 @@ failing loudly where APM would fail quietly.
 
 `skill-graft deploy` SHALL make `~/.apm/skill-graft/.apm/skills/` hold exactly one folder per **Hull** **Skill**, named
 after the **Skill**'s **Deployed name** and holding a copy of the **Skill**'s whole folder, renamed and rewritten as the
-`renames` capability says and otherwise byte for byte. Nothing outside that folder is vendored. Folders from earlier
-vendoring that are no longer in the **Hull** SHALL be removed. The folder SHALL be replaced only once every copy
-succeeded; a failed copy SHALL leave it as it was. `deploy --into` vendors into another folder instead, as "Deploy into
-a folder" says.
+`renames` capability says and otherwise byte for byte. Nothing outside that folder is vendored. `deploy --into` vendors
+into another folder instead, as "Deploy into a folder" says.
 
 #### Scenario: Whole folder copied
 
@@ -30,6 +28,11 @@ a folder" says.
 
 - **WHEN** **Entry** `mp/tdd` is renamed to `mp-tdd`
 - **THEN** `.apm/skills/` holds `mp-tdd/` and no `tdd/`
+
+### Requirement: The vendored folder is replaced as a whole
+
+Folders from earlier vendoring that are no longer in the **Hull** SHALL be removed. The folder `.apm/skills/` SHALL be
+replaced only once every copy succeeded; a failed copy SHALL leave it as it was.
 
 #### Scenario: Removed entry
 
@@ -65,11 +68,10 @@ under `.git`, which is never vendored, are not checked.
 
 ### Requirement: Deploy through APM
 
-After vendoring, `deploy` without `--no-apm-install` or `--into` SHALL run
+After vendoring, in user scope, `deploy` without `--no-apm-install` or `--into` SHALL run
 `apm install -g <absolute path of ~/.apm/skill-graft>`, which also registers the package, and succeed only if APM exits
-0 and `~/.apm/apm.yml` lists the package: as `- x` or `- path: x`, with `~` or an absolute path, compared resolved. In
-project scope it SHALL instead run `apm install ./.apm/skill-graft` in the project root and check the project root's
-`apm.yml`, where a relative path is relative to the project root. APM's output SHALL reach the user.
+0 and `~/.apm/apm.yml` lists the package: as `- x` or `- path: x`, with `~` or an absolute path, compared resolved.
+APM's output SHALL reach the user.
 
 #### Scenario: APM succeeds
 
@@ -101,6 +103,12 @@ project scope it SHALL instead run `apm install ./.apm/skill-graft` in the proje
 - **WHEN** `apm` is not on `PATH`
 - **THEN** `deploy` exits non-zero saying APM is not installed, after vendoring
 
+### Requirement: Project deploy through APM
+
+In project scope, `deploy` without `--no-apm-install` or `--into` SHALL instead run `apm install ./.apm/skill-graft` in
+the project root and check the project root's `apm.yml`, where a relative path is relative to the project root, and
+otherwise do as "Deploy through APM" says.
+
 #### Scenario: Project deploy from a subfolder
 
 - **WHEN** the user runs `skill-graft deploy` in `~/repo/src`, `~/repo/.apm/skill-graft/` exists, and APM exits 0
@@ -126,9 +134,7 @@ project scope it SHALL instead run `apm install ./.apm/skill-graft` in the proje
 `deploy` SHALL deploy the **Hull** `skill-graft.lock` records: it SHALL resolve the **Hull** as `resolve` does, only to
 check it against the lock, and deploy only if the two are the same, but for path **Source** text and folders as "Changed
 path Source deployed" says. The lock SHALL be compared parsed, so a comment or line endings an editor added to it are no
-difference. Otherwise, and when the lock is missing, cannot be read or is of another `version`, `deploy` SHALL exit 1
-writing nothing and running no `apm`, naming each **Skill** that differs, or what else does, and `skill-graft resolve`
-to accept the change.
+difference.
 
 #### Scenario: Nothing changed
 
@@ -141,6 +147,23 @@ to accept the change.
   then runs `deploy`
 - **THEN** `deploy` exits 0, and `skill-graft.lock` is rewritten as skill-graft writes it: the comment gone, its line
   endings LF
+
+#### Scenario: Accepted with resolve
+
+- **WHEN** `deploy` refused a hand edit to the config, and the user runs `resolve`, then `deploy`
+- **THEN** `deploy` exits 0 and deploys the edited config's **Hull**
+
+#### Scenario: Vendoring fails
+
+- **WHEN** after `resolve` a path **Source**'s **Skill** changed, and a copy fails during `deploy`
+- **THEN** `deploy` exits non-zero naming the file, and `skill-graft.lock` and `.apm/skills/` are byte for byte as
+  before
+
+### Requirement: A Hull other than the lock's is refused
+
+When the **Hull** is not the lock's as "Deploy what the lock records" compares them, and when the lock is missing,
+cannot be read or is of another `version`, `deploy` SHALL exit 1 writing nothing and running no `apm`, naming each
+**Skill** that differs, or what else does, and `skill-graft resolve` to accept the change.
 
 #### Scenario: Config edited by hand
 
@@ -158,11 +181,6 @@ to accept the change.
 - **WHEN** after `resolve` a file of `mp/tdd`'s **Upstream** folder in the cache is edited and the user runs `deploy`
 - **THEN** `deploy` exits 1 naming `mp/tdd`
 
-#### Scenario: Accepted with resolve
-
-- **WHEN** `deploy` refused a hand edit to the config, and the user runs `resolve`, then `deploy`
-- **THEN** `deploy` exits 0 and deploys the edited config's **Hull**
-
 #### Scenario: No lock
 
 - **WHEN** the **Package** has no `skill-graft.lock`, as after `init`, and the user runs `deploy`
@@ -173,20 +191,12 @@ to accept the change.
 - **WHEN** `skill-graft.lock` records `version = 2` and the user runs `deploy`
 - **THEN** `deploy` exits 1 naming `skill-graft resolve`, and writes nothing
 
-#### Scenario: Vendoring fails
-
-- **WHEN** after `resolve` a path **Source**'s **Skill** changed, and a copy fails during `deploy`
-- **THEN** `deploy` exits non-zero naming the file, and `skill-graft.lock` and `.apm/skills/` are byte for byte as
-  before
-
 ### Requirement: Changed path Source deployed
 
 When the only differences from the lock are the text of **Skills** of path **Sources** that have no **Patches** and the
 paths path **Sources** are recorded at, `deploy` SHALL vendor and deploy them, write the new hashes and paths into
 `skill-graft.lock`, and once it is written print a notice per such **Skill**,
-`<skill id> changed in its path source since skill-graft.lock: deployed as is`. Any change to the **Hull**'s shape SHALL
-be refused as "Deploy what the lock records" says, whatever **Source** caused it, and so SHALL a changed path **Source**
-**Skill** with **Patches**.
+`<skill id> changed in its path source since skill-graft.lock: deployed as is`.
 
 #### Scenario: Own skill edited
 
@@ -218,6 +228,11 @@ be refused as "Deploy what the lock records" says, whatever **Source** caused it
   folder, and the user runs `deploy`
 - **THEN** `deploy` exits 0, and the lock records `own`'s path as `~/skills`
 
+### Requirement: Path Source changes that are refused
+
+`deploy` SHALL refuse any change to the **Hull**'s shape as "A Hull other than the lock's is refused" says, whatever
+**Source** caused it, and so too a changed path **Source** **Skill** with **Patches**.
+
 #### Scenario: Patched own skill
 
 - **WHEN** after `resolve` the user edits a **Patch** of `own/chisel`, in a path **Source**, by hand and runs `deploy`
@@ -234,9 +249,7 @@ be refused as "Deploy what the lock records" says, whatever **Source** caused it
 Every command that vendors (`deploy`, `resolve`, `update`, `add`, `remove`, `rename`, `bind`, `unbind`) SHALL first
 check `.apm/skills/` against `skill-graft.lock`: a **Vendored copy** whose hash differs from the lock's, a folder the
 lock lists no **Skill** under, and a file directly in `.apm/skills/`, SHALL be an error naming each, saying to move the
-edit into a **Patch** or delete it, and the command SHALL then write nothing. A missing, unreadable or other-`version`
-lock beside a non-empty `.apm/skills/` SHALL be an error saying the copies cannot be checked and to delete
-`.apm/skills/` and run `skill-graft resolve`. A missing **Vendored copy** the lock lists SHALL be vendored again.
+edit into a **Patch** or delete it, and the command SHALL then write nothing.
 
 #### Scenario: Copy edited
 
@@ -253,22 +266,6 @@ lock beside a non-empty `.apm/skills/` SHALL be an error saying the copies canno
 
 - **WHEN** the user adds `.apm/skills/mine/SKILL.md` and runs `deploy`
 - **THEN** `deploy` exits 1 naming `.apm/skills/mine`, and `.apm/skills/mine/` is still there
-
-#### Scenario: Copy deleted
-
-- **WHEN** the user deletes `.apm/skills/tdd/` and runs `deploy`
-- **THEN** `.apm/skills/tdd/` is vendored again and `deploy` exits 0
-
-#### Scenario: Copies without a lock
-
-- **WHEN** `.apm/skills/` holds `tdd/`, the **Package** has no `skill-graft.lock`, and the user runs `resolve`
-- **THEN** `resolve` exits 1 saying `.apm/skills/` cannot be checked, to delete it and run `skill-graft resolve`, and
-  writes nothing
-
-#### Scenario: Lock unreadable
-
-- **WHEN** `skill-graft.lock` is not valid TOML, or records `version = 2`, and the user runs `resolve`
-- **THEN** `resolve` exits 1 saying `.apm/skills/` cannot be checked, not that a copy was edited
 
 #### Scenario: File at the top
 
@@ -305,6 +302,32 @@ lock beside a non-empty `.apm/skills/` SHALL be an error saying the copies canno
 - **WHEN** a file manager added `.apm/skills/tdd/.DS_Store` and the user runs `deploy`
 - **THEN** `deploy` exits 1 naming `.apm/skills/tdd` as differing from the lock
 
+### Requirement: Copies without a readable lock
+
+In the check every command that vendors makes first, a missing, unreadable or other-`version` lock beside a non-empty
+`.apm/skills/` SHALL be an error saying the copies cannot be checked and to delete `.apm/skills/` and run
+`skill-graft resolve`.
+
+#### Scenario: Copies without a lock
+
+- **WHEN** `.apm/skills/` holds `tdd/`, the **Package** has no `skill-graft.lock`, and the user runs `resolve`
+- **THEN** `resolve` exits 1 saying `.apm/skills/` cannot be checked, to delete it and run `skill-graft resolve`, and
+  writes nothing
+
+#### Scenario: Lock unreadable
+
+- **WHEN** `skill-graft.lock` is not valid TOML, or records `version = 2`, and the user runs `resolve`
+- **THEN** `resolve` exits 1 saying `.apm/skills/` cannot be checked, not that a copy was edited
+
+### Requirement: A missing copy is vendored again
+
+Every command that vendors SHALL vendor again a missing **Vendored copy** the lock lists.
+
+#### Scenario: Copy deleted
+
+- **WHEN** the user deletes `.apm/skills/tdd/` and runs `deploy`
+- **THEN** `.apm/skills/tdd/` is vendored again and `deploy` exits 0
+
 ### Requirement: Vendored copies keep their bytes in git
 
 Every command that vendors SHALL write `.apm/skill-graft/.gitattributes` holding `/.apm/skills/** -text` and
@@ -336,33 +359,15 @@ Every command that vendors SHALL write `.apm/skill-graft/.gitattributes` holding
 ### Requirement: Deploy into a folder
 
 `deploy --into <dir>` SHALL resolve and vendor as `deploy` does, but into `<dir>/.apm/skills/` instead of the
-**Package**'s `.apm/skills/`, and write the lock to `<dir>/skill-graft.lock` instead of the **Package**'s. It SHALL
-check the **Hull** against the **Package**'s lock as "Deploy what the lock records" says, and has no **Vendored copies**
-to check. It SHALL NOT run `apm`, read the scope's `apm.yml`, or create, change or delete anything in the **Package**.
-The cache is written as by any `deploy`. A relative `<dir>` is relative to the working folder.
+**Package**'s `.apm/skills/`, and write the lock to `<dir>/skill-graft.lock` instead of the **Package**'s. It has no
+**Vendored copies** to check. The cache is written as by any `deploy`. A relative `<dir>` is relative to the working
+folder.
 
 #### Scenario: Throwaway deploy
 
 - **WHEN** the user runs `skill-graft deploy --into <dir>` and `<dir>` is an empty folder
 - **THEN** `<dir>/.apm/skills/` holds one folder per **Hull** **Skill**, named after its **Deployed name**,
   `<dir>/skill-graft.lock` records the **Hull**, `apm` is not run, and `deploy` exits 0
-
-#### Scenario: Package untouched
-
-- **WHEN** an earlier `deploy` vendored the **Package**, a path **Source**'s **Skill** changed since, and the user runs
-  `deploy --into <dir>`
-- **THEN** the **Package**'s `.apm/skills/`, `skill-graft.lock` and `skill-graft.toml` are byte for byte as before, and
-  `<dir>` holds the changed **Skill**
-
-#### Scenario: Config edited by hand
-
-- **WHEN** after `resolve` the user adds an **Entry** to `entries` by hand and runs `deploy --into <dir>`
-- **THEN** `deploy` exits 1 naming `skill-graft resolve`, and `<dir>` is empty
-
-#### Scenario: Package never resolved
-
-- **WHEN** the **Package** holds no `.apm/skills/` and no `skill-graft.lock`, and the user runs `deploy --into <dir>`
-- **THEN** `deploy` exits 1 naming `skill-graft resolve`, the **Package** still holds neither, and `<dir>` is empty
 
 #### Scenario: Uncached ref
 
@@ -393,6 +398,33 @@ The cache is written as by any `deploy`. A relative `<dir>` is relative to the w
 
 - **WHEN** `TMPDIR` is `<dir>` and vendoring fails
 - **THEN** `deploy` exits non-zero, and `<dir>` is empty
+
+### Requirement: Into checks the Package's lock
+
+`deploy --into <dir>` SHALL check the **Hull** against the **Package**'s lock as "Deploy what the lock records" and "A
+Hull other than the lock's is refused" say.
+
+#### Scenario: Config edited by hand
+
+- **WHEN** after `resolve` the user adds an **Entry** to `entries` by hand and runs `deploy --into <dir>`
+- **THEN** `deploy` exits 1 naming `skill-graft resolve`, and `<dir>` is empty
+
+#### Scenario: Package never resolved
+
+- **WHEN** the **Package** holds no `.apm/skills/` and no `skill-graft.lock`, and the user runs `deploy --into <dir>`
+- **THEN** `deploy` exits 1 naming `skill-graft resolve`, the **Package** still holds neither, and `<dir>` is empty
+
+### Requirement: Into leaves the Package alone
+
+`deploy --into <dir>` SHALL NOT run `apm`, read the scope's `apm.yml`, or create, change or delete anything in the
+**Package**.
+
+#### Scenario: Package untouched
+
+- **WHEN** an earlier `deploy` vendored the **Package**, a path **Source**'s **Skill** changed since, and the user runs
+  `deploy --into <dir>`
+- **THEN** the **Package**'s `.apm/skills/`, `skill-graft.lock` and `skill-graft.toml` are byte for byte as before, and
+  `<dir>` holds the changed **Skill**
 
 ### Requirement: Into lock matches an in-place lock
 
@@ -495,11 +527,9 @@ parsed.
 ### Requirement: A reference prefix keeps deploy from APM
 
 With a `reference-prefix`, `deploy` without `--no-apm-install` or `--into` SHALL exit 1 before reading any **Source**,
-writing nothing and running no `apm`, naming `reference-prefix` and `skill-graft deploy --no-apm-install`: its
-**References** resolve only where the harness puts the reference prefix before the names, as inside a plugin, never
-where APM deploys. In a **Package** APM deploys, it SHALL instead refuse as "No reference prefix in a package APM
-deploys" says, `--no-apm-install` or not, so it never names a command that then fails. `deploy --no-apm-install` and
-`deploy --into` SHALL otherwise run as without it.
+writing nothing and running no `apm`, naming `reference-prefix` and `skill-graft deploy --no-apm-install`, but where
+"The refusal names no command that fails" says otherwise: its **References** resolve only where the harness puts the
+reference prefix before the names, as inside a plugin, never where APM deploys.
 
 #### Scenario: Plain deploy refused
 
@@ -513,6 +543,21 @@ deploys" says, `--no-apm-install` or not, so it never names a command that then 
 - **WHEN** a project **Package** no `apm.yml` lists has `reference-prefix = "foo:"`, `mp` is a git **Source** whose
   `ref` is not cached, and the user runs `skill-graft deploy`
 - **THEN** it exits 1 as above, and fetches nothing
+
+### Requirement: The refusal names no command that fails
+
+With a `reference-prefix` in a **Package** APM deploys, `deploy` without `--into` SHALL instead refuse as "No reference
+prefix in a package APM deploys" says, `--no-apm-install` or not, so it never names a command that then fails.
+
+#### Scenario: Plain deploy in user scope
+
+- **WHEN** `~/.apm/skill-graft/skill-graft.toml` has `reference-prefix = "foo:"` and the user runs `skill-graft deploy`
+- **THEN** its error does not name `skill-graft deploy --no-apm-install`
+
+### Requirement: A reference prefix without APM
+
+But for what "The refusal names no command that fails" refuses, `deploy --no-apm-install` and `deploy --into` SHALL run
+with a `reference-prefix` as without it.
 
 #### Scenario: Without APM
 
@@ -531,9 +576,7 @@ deploys" says, `--no-apm-install` or not, so it never names a command that then 
 Every command that writes the **Package**'s `.apm/skills/` (`resolve`, `deploy`, `update` and the editing commands)
 SHALL, with a `reference-prefix`, exit 1 before reading any **Source**, writing nothing, in user scope naming
 `reference-prefix` and the **Package**, and in project scope when the project's `apm.yml` lists the **Package**, naming
-`reference-prefix` and that `apm.yml`. Dry runs, `tree`, `why` and `vet` SHALL run as without it. `deploy --into` SHALL
-refuse a **Hull** other than the lock's as without it, naming `skill-graft resolve`, which refuses the key there: it,
-and graft-check, which runs it, serve a **Package** no `apm.yml` lists.
+`reference-prefix` and that `apm.yml`.
 
 #### Scenario: User scope
 
@@ -554,6 +597,12 @@ and graft-check, which runs it, serve a **Package** no `apm.yml` lists.
 - **WHEN** a plugin folder holds `.apm/skill-graft/skill-graft.toml` with `reference-prefix = "foo:"`, made by hand, and
   no `apm.yml`
 - **THEN** `skill-graft resolve` there vendors into `.apm/skill-graft/.apm/skills/` and exits 0
+
+### Requirement: What still runs with a reference prefix
+
+With a `reference-prefix`, dry runs, `tree`, `why` and `vet` SHALL run as without it. In a **Package** APM deploys,
+`deploy --into` SHALL refuse a **Hull** other than the lock's as without it, naming `skill-graft resolve`, which refuses
+the key there: it, and graft-check, which runs it, serve a **Package** no `apm.yml` lists.
 
 #### Scenario: Inspecting stays possible
 
